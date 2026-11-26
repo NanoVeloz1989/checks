@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP DE CHECKS · versión 45 · va junto con Codigo.gs versión 45
+<!-- APP DE CHECKS · versión 46 · va junto con Codigo.gs versión 46
      El MISMO archivo sirve en Apps Script (link /exec) y en GitHub Pages (app instalable).
      En GitHub Pages solo hay que poner el link /exec en API_URL (más abajo). -->
 <html lang="es">
@@ -56,6 +56,8 @@
     border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
   .check input{width:24px;height:24px;margin:0;accent-color:var(--pri);flex:0 0 24px}
   .check.hecho{border-color:var(--pri);background:#dbeafe;color:#1e40af}
+  .paso{margin:16px 0 0;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .paso:first-of-type{margin-top:4px}
   .btn.sec{background:#fff;color:var(--pri);border:2px solid var(--pri);margin-top:10px}
   .tag.Coach{background:#ede9fe;color:#5b21b6}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15;display:grid;place-items:center;padding:16px}
@@ -318,7 +320,7 @@
         <datalist id="sugCedis"></datalist>
         <button class="btn ok" id="btnInicio" onclick="iniciarCheck('INICIO')">📷 Iniciar jornada</button>
       </div>
-      <div class="nota hidden" id="notaInicio">Inicia tu jornada para poder registrar tiendas y comida.</div>
+      <div class="nota hidden" id="notaInicio">Inicia tu jornada para poder registrar tiendas.</div>
     </div>
 
     <!-- Visita a tienda -->
@@ -334,7 +336,6 @@
         <div id="camposExtra"></div>
         <button class="btn ok" id="btnEntrada" onclick="iniciarCheck('ENTRADA')">📍 Registrar ENTRADA</button>
         <div class="nota hidden" id="notaRuta">Guarda tu ruta y código postal (arriba) para poder entrar a una tienda.</div>
-        <div class="nota hidden" id="notaComida">Registra tu regreso de comida para poder entrar a una tienda.</div>
       </div>
 
       <!-- Con visita abierta: salida -->
@@ -359,24 +360,21 @@
       </div>
     </div>
 
-    <!-- Comida -->
-    <div class="card">
-      <h2>🍽️ Comida</h2>
-      <div id="comidaLibre">
-        <button class="btn food" id="btnComida" onclick="iniciarCheck('COMIDA_INI')">Salir a comer</button>
-        <div class="nota hidden" id="notaVisita">Registra tu salida de la tienda antes de ir a comer.</div>
-      </div>
-      <div id="comidaAbierta" class="hidden">
-        <div class="activo comida">En comida desde las <b id="desdeComida"></b></div>
-        <button class="btn food" onclick="iniciarCheck('COMIDA_FIN')">Regresé de comer</button>
-      </div>
-    </div>
-
-    <!-- Fin de jornada -->
+    <!-- Fin de jornada, en 3 partes: fin de ruta preventa (foto) → fin de ruta (palabra, foto y GPS) → finaliza tu día -->
     <div class="card">
       <h2>🏁 Fin de jornada</h2>
-      <div class="activo fin hidden" id="finHecho">Jornada finalizada a las <b id="horaFin"></b></div>
-      <button class="btn fin" id="btnFinalizar" onclick="abrirResumen()">Finalizar jornada</button>
+      <div class="paso">1 · Fin de ruta preventa</div>
+      <label class="check" id="cajaPrev">
+        <input type="checkbox" id="chkPrev" onchange="prevMarcada(this)">
+        <span id="txtPrev">📷 Foto de fin de ruta preventa</span>
+      </label>
+      <div class="paso">2 · Fin de ruta</div>
+      <div class="activo fin hidden" id="finRutaHecho">Fin de ruta a las <b id="horaFinRuta"></b></div>
+      <button class="btn fin" id="btnFinRuta" onclick="iniciarCheck('FIN_RUTA')">📷 Fin de ruta</button>
+      <div class="nota hidden" id="notaFinRuta">Puedes seguir registrando tiendas. Cuando termines todo, toca "Finaliza tu día".</div>
+      <div class="paso">3 · Finaliza tu día</div>
+      <div class="activo fin hidden" id="finHecho">Día finalizado a las <b id="horaFin"></b></div>
+      <button class="btn fin" id="btnFinalizar" onclick="abrirResumen()">✅ Finaliza tu día</button>
     </div>
 
     <!-- Historial -->
@@ -457,7 +455,7 @@
   <div class="pie">
     <div class="totalv"><span>Total vendido hoy</span><span id="resumenTotal">$0.00</span></div>
     <div class="nota hidden" id="resumenNota"></div>
-    <button class="btn fin" id="btnConfirmarFin" onclick="confirmarFin()">📷 Confirmar y finalizar jornada</button>
+    <button class="btn fin" id="btnConfirmarFin" onclick="confirmarFin()">✅ Confirmar y finalizar mi día</button>
     <button class="btn sec" onclick="cerrarResumen()">Volver</button>
   </div>
 </div>
@@ -481,7 +479,8 @@
 <script>
   const NOMBRES = {
     ENTRADA: 'Entrada', SALIDA: 'Salida', COMIDA_INI: 'Salida a comer', COMIDA_FIN: 'Regreso de comida',
-    COACHING: 'Coaching', COACHING_J: 'Coaching en CEDIS', INICIO: 'Inicio de jornada', FIN: 'Fin de jornada'
+    COACHING: 'Coaching', COACHING_J: 'Coaching en CEDIS', INICIO: 'Inicio de jornada', FIN: 'Fin del día',
+    FIN_PREV: 'Fin de ruta preventa', FIN_RUTA: 'Fin de ruta'
   };
 
   let implant = null;
@@ -575,7 +574,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 45;
+  const VERSION_APP = 46;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -783,13 +782,12 @@
     guardarHoyLocal();
     const a = hoy.abierto;
     const enVisita = a && a.tipo === 'Visita';
-    const enComida = a && a.tipo === 'Comida';
+    const enComida = a && a.tipo === 'Comida'; // solo de versiones anteriores
 
     // Visita
     mostrar('formEntrada', !enVisita);
     mostrar('formSalida', enVisita);
     $('btnEntrada').disabled = !!enComida;
-    mostrar('notaComida', enComida);
     if (enVisita){
       $('tiendaActual').textContent = a.tienda;
       $('desdeVisita').textContent = a.horaEntrada;
@@ -809,18 +807,12 @@
       $('btnMasVentas').textContent = '🛒 Agregar más ventas';
     }
 
-    // Comida
-    mostrar('comidaLibre', !enComida);
-    mostrar('comidaAbierta', enComida);
-    $('btnComida').disabled = !!enVisita;
-    mostrar('notaVisita', enVisita);
-    if (enComida) $('desdeComida').textContent = a.horaEntrada;
-
-    // Fin de jornada
+    // Fin de jornada (3 partes)
     const fin = !!hoy.finalizada;
     mostrar('finHecho', fin);
     $('horaFin').textContent = hoy.finalizada || '';
-    $('btnFinalizar').textContent = fin ? 'Ver resumen del día' : 'Finalizar jornada';
+    $('btnFinalizar').textContent = fin ? '📋 Ver resumen del día' : '✅ Finaliza tu día';
+    pintarFinRuta(!!hoy.iniciada, fin);
 
     // Inicio de jornada: sin iniciar, no se puede registrar nada más
     const iniciada = !!hoy.iniciada;
@@ -844,14 +836,10 @@
     if (faltaRuta && !$('fRuta').value) $('fRuta').value = hoy.preventa || usados('ruta')[0] || '';
     if (faltaRuta && hoy.preventa) $('selRuta').value = hoy.preventa;
     mostrar('notaInicio', !iniciada && !fin);
-    $('btnFinalizar').disabled = !iniciada && !fin;
 
     const bloqueado = fin || !iniciada;
     $('fTienda').disabled = bloqueado || faltaRuta;
-    if (bloqueado){
-      $('btnEntrada').disabled = true;
-      $('btnComida').disabled = true;
-    }
+    if (bloqueado) $('btnEntrada').disabled = true;
     if (faltaRuta) $('btnEntrada').disabled = true;
     mostrar('notaRuta', faltaRuta && !enVisita);
 
@@ -862,7 +850,7 @@
     // Historial: una línea por visita o comida
     $('historial').innerHTML = hoy.lista.length
       ? hoy.lista.slice().reverse().map(h => {
-          const nombre = h.tipo === 'Comida' ? 'Comida' : esc(h.tienda);
+          const nombre = h.tipo === 'Comida' ? 'Comida' : esc(h.tienda); // comida: solo días anteriores a la v46
           const horas = h.horaSalida
             ? `${esc(h.horaEntrada)} – ${esc(h.horaSalida)} · ${h.duracion} min`
             : `${esc(h.horaEntrada)} – <span class="curso">en curso</span>`;
@@ -895,6 +883,26 @@
   /* -------- Coaching en el CEDIS --------
      Al iniciar jornada se pregunta si hará coaching. Si dice que sí, aparece la casilla
      "Anexa evidencia de coaching": al marcarla se abre la cámara. Todo va a la fila "Jornada". */
+  /* -------- Fin de ruta preventa y fin de ruta -------- */
+  function pintarFinRuta(iniciada, fin){
+    const prev = !!hoy.finPrev, ruta = !!hoy.finRuta;
+    $('chkPrev').checked = prev;
+    $('chkPrev').disabled = prev || fin || !iniciada;
+    $('cajaPrev').classList.toggle('hecho', prev);
+    $('txtPrev').textContent = prev ? `Foto de fin de ruta preventa (${hoy.finPrev})`
+      : fin ? 'Sin foto de fin de ruta preventa' : '📷 Foto de fin de ruta preventa';
+    mostrar('finRutaHecho', ruta);
+    $('horaFinRuta').textContent = hoy.finRuta || '';
+    mostrar('btnFinRuta', !ruta && !fin);
+    $('btnFinRuta').disabled = !iniciada;
+    mostrar('notaFinRuta', ruta && !fin);
+    $('btnFinalizar').disabled = !fin && !iniciada; // el resumen se puede ver antes; confirmar pide el fin de ruta
+  }
+  function prevMarcada(chk){
+    chk.checked = false; // se marca sola cuando la foto quede guardada
+    iniciarCheck('FIN_PREV');
+  }
+
   function pintarCoachJ(iniciada, fin){
     const sera = hoy.coachJ === 'Sí';
     const evid = !!hoy.coachJHora;
@@ -1285,6 +1293,7 @@
   }
 
   function cerrarResumen(){ mostrar('modalResumen', false); }
+  const cajasTot = r => Math.round(r.visitas.reduce((s, t) => s + (Number(t.cajas) || 0), 0) * 1000) / 1000;
 
   const horasTxt = (h) => h.horaSalida
     ? `${esc(h.horaEntrada)} – ${esc(h.horaSalida)} · ${h.duracion} min`
@@ -1300,7 +1309,7 @@
       <div class="cifra"><b>${r.visitas.length}</b><span>Tiendas</span></div>
       <div class="cifra"><b>${r.numVentas}</b><span>Ventas</span></div>
       <div class="cifra"><b>${r.numPiezas || 0}</b><span>Piezas</span></div>
-      <div class="cifra"><b>${r.minutosComida}</b><span>Min. comida</span></div></div>`;
+      <div class="cifra"><b>${cajasTot(r)}</b><span>Cajas</span></div></div>`;
 
     const tiendas = r.visitas.length ? r.visitas.map((t, i) => {
       const otras = t.otras ? `<li><span>${t.otras} ${t.otras === 1 ? 'venta' : 'ventas'} más<div class="s">El detalle se ve con señal</div></span><b></b></li>` : '';
@@ -1318,11 +1327,7 @@
       </div>`;
     }).join('') : '<div class="vacio">Hoy no registraste visitas a tiendas.</div>';
 
-    const comidas = r.comidas.length
-      ? `<div class="tiendaR"><div class="nom">🍽️ Comida</div>${r.comidas.map(c =>
-          `<div class="hrs">${horasTxt(c)}</div>`).join('')}</div>` : '';
-
-    $('resumenCuerpo').innerHTML = cifras + tiendas + comidas;
+    $('resumenCuerpo').innerHTML = cifras + tiendas;
 
     // Botón de confirmar
     let nota = '';
@@ -1332,10 +1337,12 @@
     else if (r.abierto) nota = r.abierto.tipo === 'Visita'
       ? `Primero registra tu salida de ${r.abierto.tienda}.`
       : 'Primero registra tu regreso de comida.';
+    else if (!hoy.finRuta) nota = 'Revisa y corrige tus ventas. Para finalizar tu día, primero registra tu FIN DE RUTA (foto, palabra y ubicación).';
+    else nota = (nota ? nota + ' ' : '') + 'Revisa tus tiendas y ventas; puedes corregirlas antes de confirmar.';
     $('resumenNota').textContent = nota;
     mostrar('resumenNota', !!nota);
     mostrar('btnConfirmarFin', !fin);
-    $('btnConfirmarFin').disabled = !!r.abierto || !hoy.iniciada;
+    $('btnConfirmarFin').disabled = !!r.abierto || !hoy.iniciada || !hoy.finRuta;
   }
 
   function editarVisita(i){
@@ -1343,12 +1350,23 @@
     abrirVentas({ idVisita: t.idVisita, tienda: t.tienda, ventas: t.ventas });
   }
 
-  // Finalizar = palabra de fin del día + foto + GPS (se envía en enviar())
+  // Finaliza tu día: solo confirmación (la foto, palabra y ubicación fueron en "Fin de ruta")
   async function confirmarFin(){
+    if (!hoy.finRuta){ aviso('Primero registra tu fin de ruta', 'error'); return; }
     if (hoy.coachJ === 'Sí' && !hoy.coachJHora &&
         !(await preguntar('Marcaste que harías coaching en el CEDIS, pero no anexaste la evidencia.\n¿Finalizar así?', 'Finalizar sin evidencia', false, 'Volver'))) return;
-    if (!(await preguntar('¿Finalizar tu jornada de hoy?\nDespués ya no podrás registrar checks ni editar ventas.', 'Sí, finalizar'))) return;
-    iniciarCheck('FIN');
+    if (!hoy.finPrev &&
+        !(await preguntar('No tomaste la foto de FIN DE RUTA PREVENTA.\n¿Finalizar así?', 'Finalizar sin la foto', false, 'Volver'))) return;
+    if (!(await preguntar('¿Finalizar tu día?\nDespués ya no podrás registrar tiendas ni editar ventas; solo ver tu resumen.', 'Sí, finalizar mi día'))) return;
+    cargando(true, 'Guardando…');
+    try{
+      const r = await operar('finalizarJornada', { implant, cierre: true }, NOMBRES.FIN, () => aplicarLocal('FIN'));
+      resumen = (r.enviado && r.resp && r.resp.visitas) ? r.resp : resumenLocal();
+      pintar();
+      pintarResumen();
+      aviso(r.enviado ? '✓ Día finalizado. ¡Buen trabajo!' : '📶 Guardado en el celular; se enviará al volver la señal', r.enviado ? '' : 'pendiente');
+    }catch(e){ aviso(errMsg(e), 'error'); }
+    cargando(false);
   }
 
   /* -------- Ventana de confirmación propia (en lugar de la del navegador) -------- */
@@ -1480,9 +1498,11 @@
 
     // Inicio: primero "¿incidencia o retardo?" (con foto si es Sí), luego palabra del día y selfie
     if (accion === 'INICIO'){ preguntarIncidencia(check); return; }
-    // Fin de jornada: palabra del día y luego la cámara
-    if (accion === 'INICIO' || accion === 'FIN'){
-      mostrarPalabra(check);
+    // Fin de ruta: confirmación → palabra de fin y luego la cámara (con GPS)
+    if (accion === 'FIN_RUTA'){
+      if (hoy.abierto && hoy.abierto.tipo === 'Visita'){ aviso(`Primero registra tu salida de ${hoy.abierto.tienda}`, 'error'); return; }
+      preguntar('¿Registrar tu FIN DE RUTA?\nTe pedirá la palabra, una foto y tu ubicación. Después podrás seguir registrando tiendas.',
+        'Sí, continuar', false, 'Cancelar').then(si => { if (si) mostrarPalabra(check); });
       return;
     }
     abrirCamara(check);
@@ -1524,7 +1544,7 @@
     const esInicio = check.accion === 'INICIO';
     check.palabra = esInicio ? datos.palabras.entrada : datos.palabras.salida;
     checkPendiente = check;
-    $('palabraTitulo').textContent = esInicio ? 'Palabra de INICIO de jornada de hoy' : 'Palabra de FIN de jornada de hoy';
+    $('palabraTitulo').textContent = esInicio ? 'Palabra de INICIO de jornada de hoy' : 'Palabra de FIN DE RUTA de hoy';
     $('palabra').textContent = check.palabra;
     mostrar('modalPalabra', true);
   }
@@ -1546,7 +1566,7 @@
 
     const a = check.accion;
     // Entrada y salida de tienda: solo GPS. Foto en inicio, fin y coaching.
-    const conFoto = a === 'INICIO' || a === 'FIN' || a === 'COACHING' || a === 'COACHING_J' ||
+    const conFoto = a === 'INICIO' || a === 'FIN' || a === 'COACHING' || a === 'COACHING_J' || a === 'FIN_PREV' || a === 'FIN_RUTA' ||
       ((a === 'COMIDA_INI' || a === 'COMIDA_FIN') && datos.fotoEnComida);
     if (!conFoto){ checkPendiente = null; enviar(check, null); return; }
 
@@ -1573,7 +1593,7 @@
     try{
       // En tiendas y comida se registra aunque no haya GPS: queda marcado "SIN GPS".
       // Inicio y fin de jornada sí exigen la ubicación.
-      const enTienda = ['ENTRADA', 'SALIDA', 'COMIDA_INI', 'COMIDA_FIN'].includes(check.accion);
+      const enTienda = ['ENTRADA', 'SALIDA', 'COMIDA_INI', 'COMIDA_FIN', 'FIN_PREV'].includes(check.accion);
       let pos = null;
       try { pos = await ubicacionPendiente; }
       catch(e){
@@ -1584,7 +1604,7 @@
       if (archivo){
         cargando(true, 'Preparando foto…');
         // En la foto: la tienda, o el CEDIS en inicio y fin de jornada
-        const tienda = check.tienda || check.cedis || (check.accion === 'FIN' ? hoy.cedis : '') ||
+        const tienda = check.tienda || check.cedis || (['FIN', 'FIN_RUTA', 'FIN_PREV'].includes(check.accion) ? hoy.cedis : '') ||
           (hoy.abierto && hoy.abierto.tienda) || '';
         const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
         const marca = `${implant} · ${NOMBRES[check.accion]}${tienda ? ' · ' + tienda : ''}\n` +
@@ -1615,12 +1635,14 @@
           () => aplicarLocal('COACHING_J', { hara: true, evidencia: true }));
         pintar();
         aviso(r.enviado ? `✓ Evidencia de coaching guardada (${seg()} s)` : sinSenal, r.enviado ? '' : 'pendiente');
-      } else if (check.accion === 'FIN'){
-        const r = await operar('finalizarJornada', base, NOMBRES.FIN, () => aplicarLocal('FIN'));
-        if (!(r.enviado && r.resp && r.resp.visitas)) resumen = resumenLocal();
+      } else if (check.accion === 'FIN_PREV'){
+        const r = await operar('finRutaPreventa', base, NOMBRES.FIN_PREV, () => aplicarLocal('FIN_PREV'));
         pintar();
-        pintarResumen();
-        aviso(r.enviado ? '✓ Jornada finalizada. ¡Buen trabajo!' : sinSenal, r.enviado ? '' : 'pendiente');
+        aviso(r.enviado ? `✓ Foto de fin de ruta preventa guardada (${seg()} s)` : sinSenal, r.enviado ? '' : 'pendiente');
+      } else if (check.accion === 'FIN_RUTA'){
+        const r = await operar('finRuta', base, NOMBRES.FIN_RUTA, () => aplicarLocal('FIN_RUTA'));
+        pintar();
+        aviso(r.enviado ? `✓ Fin de ruta registrado (${seg()} s). Puedes seguir registrando tiendas.` : sinSenal, r.enviado ? '' : 'pendiente');
       } else {
         const r = await operar('registrar', Object.assign(base, { accion: check.accion, tienda: check.tienda, datos: check.datos,
             grad1: check.grad1, grad2: check.grad2 }),
@@ -1817,7 +1839,7 @@
       p.map((x, i) => `<div class="card sup-p ${x.inicio ? '' : 'sin'}" onclick="supElegir(sup.dia.personal[${i}].implant)">
         <div class="top"><div class="nom">${esc(x.implant)}</div>
           ${x.inicio ? `<span class="tag ${x.incidencia === 'Sí' ? 't-no' : 't-ok'}">Entrada ${esc(x.inicio)}${x.incidencia === 'Sí' ? ' ⚠️' : ''}</span>` : '<span class="tag t-gris">Sin jornada</span>'}</div>
-        ${x.inicio ? `<div class="lin">📍 ${esc(x.cedis || '—')}${x.ruta ? ' · Ruta ' + esc(x.ruta) : ''}${x.fin ? ' · Fin ' + esc(x.fin) : ' · <b>Jornada abierta</b>'}</div>
+        ${x.inicio ? `<div class="lin">📍 ${esc(x.cedis || '—')}${x.ruta ? ' · Ruta ' + esc(x.ruta) : ''}${x.finRuta ? ' · Fin de ruta ' + esc(x.finRuta) : ''}${x.fin ? ' · Día cerrado ' + esc(x.fin) : x.finRuta ? '' : ' · <b>Ruta en curso</b>'}</div>
         <div class="cif">
           ${x.incidencia === 'Sí' ? '<span>⚠️ Incidencia o retardo</span>' : ''}
           <span>Coaching: ${x.coaching === 'Sí' ? (x.evidencia ? '✅ Sí' : '⚠️ Sí, sin evidencia') : x.coaching === 'No' ? 'No' : '—'}</span>
@@ -1854,7 +1876,9 @@
       <div class="nota" style="margin-bottom:8px">${esc(fechaLarga(d.fecha))}</div>
       ${j ? `<div class="kv">
         ${kv('Entrada', esc(j.inicio) + mapa(j.mapaInicio, '📍 mapa'))}
-        ${kv('Fin', j.fin ? esc(j.fin) + mapa(j.mapaFin, '📍 mapa') : '<span class="tag t-az">Jornada abierta</span>')}
+        ${kv('Fin ruta preventa', j.finPrev ? esc(j.finPrev) : (j.fin ? '⚠️ Sin foto' : '—'))}
+        ${kv('Fin de ruta', j.finRuta ? esc(j.finRuta) + mapa(j.mapaFin, '📍 mapa') : '<span class="tag t-az">Ruta en curso</span>')}
+        ${kv('Cierre del día', j.fin ? esc(j.fin) : '<span class="tag t-az">Sin cerrar</span>')}
         ${kv('Incidencia', j.incidencia === 'Sí' ? '⚠️ Sí (ver foto)' : esc(j.incidencia))}
         ${kv('CEDIS', esc(j.cedis))}${kv('Ruta', esc(j.ruta))}${kv('CP', esc(j.cp))}
         ${kv('Coaching', j.coaching === 'Sí' ? (j.horaCoaching ? '✅ Sí · evidencia ' + esc(j.horaCoaching) : '⚠️ Sí, sin evidencia') : esc(j.coaching || '—'))}
@@ -2004,9 +2028,11 @@
     const h = horaLocal();
     const abierto = abiertoEnLista();
     switch (accion){
-      case 'INICIO': hoy.iniciada = h; hoy.cedis = x.cedis; hoy.incid = x.incid || ''; hoy.preventa = ''; hoy.cp = ''; hoy.coachJ = ''; hoy.coachJHora = ''; break;
+      case 'INICIO': hoy.iniciada = h; hoy.cedis = x.cedis; hoy.incid = x.incid || ''; hoy.preventa = ''; hoy.cp = ''; hoy.coachJ = ''; hoy.coachJHora = ''; hoy.finRuta = ''; hoy.finPrev = ''; break;
       case 'RUTA': hoy.preventa = x.ruta; hoy.cp = x.cp; break;
-      case 'FIN': hoy.finalizada = h; break;
+      case 'FIN': hoy.finalizada = h; if (!hoy.finRuta) hoy.finRuta = h; break;
+      case 'FIN_RUTA': hoy.finRuta = h; break;
+      case 'FIN_PREV': hoy.finPrev = h; break;
       case 'ENTRADA':
       case 'COMIDA_INI': {
         const v = { tipo: accion === 'ENTRADA' ? 'Visita' : 'Comida', tienda: x.tienda || '', horaEntrada: h,
