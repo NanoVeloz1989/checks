@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP DE CHECKS · versión 46 · va junto con Codigo.gs versión 46
+<!-- APP DE CHECKS · versión 47 · va junto con Codigo.gs versión 47
      El MISMO archivo sirve en Apps Script (link /exec) y en GitHub Pages (app instalable).
      En GitHub Pages solo hay que poner el link /exec en API_URL (más abajo). -->
 <html lang="es">
@@ -40,9 +40,21 @@
     box-shadow:0 1px 3px rgba(0,0,0,.06)}
   .card h2{margin:0 0 4px;font-size:16px}
   label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
-  input,select{width:100%;padding:14px;font-size:17px;border:1px solid var(--line);
+  input,select,textarea{width:100%;padding:14px;font-size:17px;border:1px solid var(--line);font-family:inherit;
     border-radius:10px;background:#fff;color:var(--txt)}
-  input:focus,select:focus{outline:2px solid var(--pri);border-color:transparent}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);border-color:transparent}
+  textarea{resize:vertical;min-height:84px;text-align:left}
+  #modalIncid label{text-align:left}
+  .justif{margin-top:10px;padding:12px;border-radius:12px;background:#fef3c7;color:#78350f;font-size:14px}
+  .justif .mot{font-size:15px;color:var(--txt);background:#fff;border-radius:8px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
+  .justif .bts{display:flex;gap:8px}
+  .justif .bts .btn{margin-top:6px;padding:12px;font-size:15px}
+  .justif.ok{background:#dcfce7;color:#166534}
+  .justif.no{background:#fee2e2;color:#991b1b}
+  #supMapa{height:280px;border-radius:12px;margin-top:8px;background:#e5e7eb;z-index:0}
+  .pin{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/1 system-ui;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .alerta-gps{margin-top:8px;padding:10px 12px;border-radius:10px;background:#fee2e2;color:#991b1b;font-size:14px}
   .btn{display:block;width:100%;border:0;border-radius:12px;padding:17px;font-size:17px;
     font-weight:700;color:#fff;background:var(--pri);margin-top:16px}
   .btn:disabled{opacity:.4}
@@ -88,7 +100,7 @@
   .grad{margin-top:14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px}
   .grad .gradT{font-size:14px;font-weight:700;color:var(--muted)}
   .grad .check{margin-top:8px;border:0;padding:6px 0}
-  #modalPalabra{z-index:18} /* encima del resumen, para la foto de fin de jornada */
+  #modalPalabra,#modalIncid{z-index:18} /* encima del resumen, para la foto de fin de jornada */
   #modalPregunta{z-index:19} /* confirmaciones, encima de todo */
   /* Ventana de ventas (pantalla completa) */
   #modalVentas{position:fixed;inset:0;background:var(--bg);z-index:17;display:flex;flex-direction:column}
@@ -461,6 +473,19 @@
 </div>
 
 <input type="file" id="camara" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="galeria" accept="image/*" class="hidden"><!-- foto de la galería (solo incidencia) -->
+<!-- Incidencia o retardo: motivo + foto (cámara o galería) -->
+<div id="modalIncid" class="modal hidden">
+  <div class="caja">
+    <div class="pt">⚠️ INCIDENCIA O RETARDO</div>
+    <label for="fMotivo">¿Qué pasó? ¿Por qué llegas tarde?</label>
+    <textarea id="fMotivo" maxlength="500" placeholder="Ej.: choque en Periférico, la unidad no arrancó…"></textarea>
+    <div class="pi">Agrega una foto como evidencia:</div>
+    <button class="btn" onclick="fotoIncidencia(false)">📷 Tomar foto</button>
+    <button class="btn sec" onclick="fotoIncidencia(true)">🖼️ Elegir de la galería</button>
+    <button class="btn sec" onclick="cancelarIncid()">Cancelar</button>
+  </div>
+</div>
 <!-- Confirmaciones (reemplaza la ventana del navegador) -->
 <div id="modalPregunta" class="modal hidden">
   <div class="caja">
@@ -574,7 +599,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 46;
+  const VERSION_APP = 47;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -1513,19 +1538,35 @@
     const si = await preguntar('¿Tuviste alguna incidencia o retardo?', 'Sí', false, 'No');
     check.incidencia = si;
     check.fotoIncidencia = '';
+    check.motivoIncidencia = '';
     if (!si){ mostrarPalabra(check); return; }
-    const tomo = await preguntar('Toma una foto de la incidencia o retardo (por ejemplo: el tráfico, la unidad o un comprobante).',
-      '📷 Tomar foto', false, 'Cancelar', () => {
-        checkPendiente = { accion: 'INCIDENCIA', inicio: check };
-        const input = $('camara'); input.setAttribute('capture', 'environment'); input.value = ''; input.click();
-      });
-    if (!tomo) aviso('Inicio de jornada cancelado. Tócalo otra vez cuando estés listo.', 'pendiente');
+    incidCheck = check;
+    $('fMotivo').value = '';
+    mostrar('modalIncid', true);
+    setTimeout(() => $('fMotivo').focus(), 100);
+  }
+  let incidCheck = null;
+  // Se llama desde el toque del botón (el celular solo abre cámara o galería desde un toque)
+  function fotoIncidencia(deGaleria){
+    const motivo = $('fMotivo').value.trim();
+    if (motivo.length < 5){ aviso('Escribe por qué llegas tarde o qué pasó', 'error'); $('fMotivo').focus(); return; }
+    incidCheck.motivoIncidencia = motivo;
+    incidCheck.incidGaleria = !!deGaleria;
+    mostrar('modalIncid', false);
+    checkPendiente = { accion: 'INCIDENCIA', inicio: incidCheck };
+    const input = $(deGaleria ? 'galeria' : 'camara');
+    if (!deGaleria) input.setAttribute('capture', 'environment');
+    input.value = ''; input.click();
+  }
+  function cancelarIncid(){
+    mostrar('modalIncid', false); incidCheck = null;
+    aviso('Inicio de jornada cancelado. Tócalo otra vez cuando estés listo.', 'pendiente');
   }
   async function incidenciaElegida(check, archivo){
     cargando(true, 'Preparando foto…');
     try{
       const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
-      check.fotoIncidencia = await procesarFoto(archivo, `${implant} · Incidencia o retardo${check.cedis ? ' · ' + check.cedis : ''}\n${ahora}`);
+      check.fotoIncidencia = await procesarFoto(archivo, `${implant} · Incidencia o retardo${check.cedis ? ' · ' + check.cedis : ''}${check.incidGaleria ? ' · de galería' : ''}\n${ahora}`);
     }catch(e){ cargando(false); aviso('No se pudo leer la foto. Intenta otra vez.', 'error'); return; }
     cargando(false);
     aviso('✓ Foto de la incidencia lista. Ahora tu selfie con la palabra del día.');
@@ -1586,6 +1627,7 @@
     enviar(check, archivo);
   }
   $('camara').addEventListener('change', fotoElegida);
+  $('galeria').addEventListener('change', fotoElegida);
 
   async function enviar(check, archivo){
     const t0 = Date.now();
@@ -1623,7 +1665,8 @@
       const sinSenal = '📶 Guardado en el celular; se enviará al volver la señal';
       if (check.accion === 'INICIO'){
         const r = await operar('iniciarJornada',
-          Object.assign(base, { cedis: check.cedis, incidencia: !!check.incidencia, fotoIncidencia: check.fotoIncidencia || '' }), NOMBRES.INICIO,
+          Object.assign(base, { cedis: check.cedis, incidencia: !!check.incidencia, fotoIncidencia: check.fotoIncidencia || '',
+            motivoIncidencia: check.motivoIncidencia || '' }), NOMBRES.INICIO,
           () => aplicarLocal('INICIO', { cedis: check.cedis, incid: check.incidencia ? 'Sí' : 'No' }));
         recordar('cedis', check.cedis);
         pintar();
@@ -1841,7 +1884,7 @@
           ${x.inicio ? `<span class="tag ${x.incidencia === 'Sí' ? 't-no' : 't-ok'}">Entrada ${esc(x.inicio)}${x.incidencia === 'Sí' ? ' ⚠️' : ''}</span>` : '<span class="tag t-gris">Sin jornada</span>'}</div>
         ${x.inicio ? `<div class="lin">📍 ${esc(x.cedis || '—')}${x.ruta ? ' · Ruta ' + esc(x.ruta) : ''}${x.finRuta ? ' · Fin de ruta ' + esc(x.finRuta) : ''}${x.fin ? ' · Día cerrado ' + esc(x.fin) : x.finRuta ? '' : ' · <b>Ruta en curso</b>'}</div>
         <div class="cif">
-          ${x.incidencia === 'Sí' ? '<span>⚠️ Incidencia o retardo</span>' : ''}
+          ${x.incidencia === 'Sí' ? `<span>⚠️ Incidencia · ${x.justif === 'APROBADA' ? '✅ aprobada' : x.justif === 'NO APROBADA' ? '❌ no aprobada' : '⏳ por revisar'}</span>` : ''}
           <span>Coaching: ${x.coaching === 'Sí' ? (x.evidencia ? '✅ Sí' : '⚠️ Sí, sin evidencia') : x.coaching === 'No' ? 'No' : '—'}</span>
           <span>🏪 ${x.tiendas} ${x.tiendas === 1 ? 'tienda' : 'tiendas'}${x.enCurso ? ' (1 en curso)' : ''}</span>
           ${x.sinGps ? `<span>📍 ${x.sinGps} sin GPS</span>` : ''}
@@ -1879,7 +1922,7 @@
         ${kv('Fin ruta preventa', j.finPrev ? esc(j.finPrev) : (j.fin ? '⚠️ Sin foto' : '—'))}
         ${kv('Fin de ruta', j.finRuta ? esc(j.finRuta) + mapa(j.mapaFin, '📍 mapa') : '<span class="tag t-az">Ruta en curso</span>')}
         ${kv('Cierre del día', j.fin ? esc(j.fin) : '<span class="tag t-az">Sin cerrar</span>')}
-        ${kv('Incidencia', j.incidencia === 'Sí' ? '⚠️ Sí (ver foto)' : esc(j.incidencia))}
+        ${kv('Incidencia', j.incidencia === 'Sí' ? '⚠️ Sí (ver abajo)' : esc(j.incidencia))}
         ${kv('CEDIS', esc(j.cedis))}${kv('Ruta', esc(j.ruta))}${kv('CP', esc(j.cp))}
         ${kv('Coaching', j.coaching === 'Sí' ? (j.horaCoaching ? '✅ Sí · evidencia ' + esc(j.horaCoaching) : '⚠️ Sí, sin evidencia') : esc(j.coaching || '—'))}
         ${kv('Comida', j.comida ? esc(j.comida) + ' min' : '')}
@@ -1892,7 +1935,9 @@
         <div class="cifra"><b>${t.cajas ? Number(t.cajas).toLocaleString('es-MX', { maximumFractionDigits: 2 }) : 0}</b><span>Cajas</span></div>
       </div>
       <div class="totalv"><span>Total vendido</span><span>${pesos(t.monto)}</span></div>
+      ${j && j.incidencia === 'Sí' ? supJustifHtml(j) : ''}
     </div>`;
+    const mapaRuta = j ? `<div class="card det"><h3>🗺️ Ruta del día</h3><div id="supMapa"></div>${supAlertaGps(d)}</div>` : '';
 
     const fotos = j && j.fotos.length ? `<div class="card det"><h3>📷 Fotos</h3><div class="fotos">${j.fotos.map(f =>
       `<div class="foto">${f.id ? `<div class="ph" id="ph_${esc(f.id)}">Cargando…</div>` : `<div class="ph vacia">${esc(f.vacio || 'Sin foto')}</div>`}
@@ -1913,8 +1958,84 @@
     const comidas = d.comidas.length ? `<div class="card det"><h3>🍽️ Comida</h3>${d.comidas.map(c =>
       `<div class="nota">${esc(c.inicio)} – ${c.fin ? esc(c.fin) + ' · ' + c.minutos + ' min' : 'en curso'}${c.sinGps ? ` · <b>⚠️ Sin GPS (${esc(c.sinGps === 'ENTRADA' ? 'salida a comer' : c.sinGps === 'SALIDA' ? 'regreso' : 'salida y regreso')})</b>` : ''}</div>`).join('')}</div>` : '';
 
-    $('supDet').innerHTML = cab + fotos + visitas + comidas;
+    $('supDet').innerHTML = cab + mapaRuta + fotos + visitas + comidas;
     if (j) j.fotos.filter(f => f.id).forEach(f => supFotoCargar(f.id));
+    if (j) supDibujarMapa(d);
+  }
+
+  /* -------- Justificación de la incidencia (solo si hubo incidencia o retardo) -------- */
+  function supJustifHtml(j){
+    const est = j.justif === 'APROBADA' ? 'ok' : j.justif === 'NO APROBADA' ? 'no' : '';
+    return `<div class="justif ${est}" id="cajaJustif">
+      <b>⚠️ Incidencia o retardo</b>
+      <div class="mot">${j.motivo ? esc(j.motivo) : '<i>Sin motivo escrito (versión anterior de la app)</i>'}</div>
+      <div>${j.justif === 'APROBADA' ? '✅ Justificación APROBADA' : j.justif === 'NO APROBADA' ? '❌ Justificación NO aprobada' : '⏳ Justificación por revisar'}
+        ${j.revJustif ? `<div style="font-size:12px;opacity:.8">${esc(j.revJustif)}</div>` : ''}</div>
+      <div class="bts">
+        <button class="btn ok" onclick="supAprobarJ(true)">✅ Aprobar</button>
+        <button class="btn bad" onclick="supAprobarJ(false)">❌ No aprobar</button>
+      </div>
+    </div>`;
+  }
+  async function supAprobarJ(si){
+    const j = sup.det.jornada;
+    if (!(await preguntar(`${si ? '¿APROBAR' : '¿NO aprobar'} la justificación de ${sup.det.implant}?`, si ? 'Sí, aprobar' : 'Sí, no aprobar', !si))) return;
+    cargando(true, 'Guardando…');
+    try{
+      const r = await conTiempo(srv('supAprobar', implant, token(), sup.dia.fecha, sup.det.implant, si), 30000);
+      j.justif = r.justif; j.revJustif = r.revJustif;
+      const p = sup.dia.personal.find(x => x.implant === sup.det.implant); if (p) p.justif = r.justif;
+      $('cajaJustif').outerHTML = supJustifHtml(j);
+      aviso(si ? '✓ Justificación aprobada' : '✓ Justificación marcada como no aprobada');
+    }catch(e){
+      if (esErrorSesion(e)){ cargando(false); pedirLogin(errMsg(e)); return; }
+      aviso(esErrorDeRed(e) ? '📶 Necesitas señal para aprobar' : errMsg(e), 'error');
+    }
+    cargando(false);
+  }
+
+  /* -------- Mini mapa de la ruta (Leaflet + OpenStreetMap; se carga solo en Supervisión) -------- */
+  function supAlertaGps(d){
+    const sin = d.visitas.filter(v => !v.pto);
+    if (!d.visitas.length) return '';
+    return sin.length
+      ? `<div class="alerta-gps">⚠️ <b>${sin.length} de ${d.visitas.length} tiendas</b> sin coordenadas (no salen en el mapa): ${sin.map(v => esc(v.tienda)).join(', ')}</div>`
+      : `<div class="nota">✅ Todas las tiendas tienen coordenadas.</div>`;
+  }
+  let leafletListo = null;
+  function cargarLeaflet(){
+    if (window.L) return Promise.resolve();
+    if (leafletListo) return leafletListo;
+    leafletListo = new Promise((res, rej) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+      const js = document.createElement('script');
+      js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      js.onload = () => res(); js.onerror = () => { leafletListo = null; rej(new Error('mapa')); };
+      document.head.appendChild(js);
+    });
+    return leafletListo;
+  }
+  async function supDibujarMapa(d){
+    const caja = $('supMapa');
+    const j = d.jornada;
+    // Puntos en orden: inicio → tiendas (por hora) → fin de ruta
+    const pts = [];
+    if (j.ptoInicio) pts.push({ p: j.ptoInicio, txt: 'I', color: '#16a34a', tit: `Inicio de jornada · ${j.inicio}` });
+    d.visitas.forEach((v, i) => { if (v.pto) pts.push({ p: v.pto, txt: String(i + 1), color: '#1f6feb', tit: `${i + 1}. ${v.tienda} · ${v.entrada}` }); });
+    if (j.ptoFin) pts.push({ p: j.ptoFin, txt: 'F', color: '#dc2626', tit: `Fin de ruta · ${j.finRuta}` });
+    if (!pts.length){ caja.outerHTML = '<div class="vacio">Sin coordenadas para dibujar la ruta.</div>'; return; }
+    try{ await cargarLeaflet(); }
+    catch(e){ if ($('supMapa')) $('supMapa').outerHTML = '<div class="vacio">No se pudo cargar el mapa (revisa tu señal).</div>'; return; }
+    if (!$('supMapa') || sup.det !== d) return; // ya cambió de pantalla
+    const mapa = L.map('supMapa', { zoomControl: true, attributionControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+    L.polyline(pts.map(x => x.p), { color: '#1f6feb', weight: 3, opacity: .7, dashArray: '6 6' }).addTo(mapa);
+    pts.forEach(x => L.marker(x.p, { icon: L.divIcon({ className: '', html: `<div class="pin" style="background:${x.color}">${x.txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+      .bindPopup(esc(x.tit)).addTo(mapa));
+    if (pts.length === 1) mapa.setView(pts[0].p, 15);
+    else mapa.fitBounds(pts.map(x => x.p), { padding: [24, 24], maxZoom: 16 });
   }
 
   async function supFotoCargar(id){
