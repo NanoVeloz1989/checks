@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP DE CHECKS · versión 47 · va junto con Codigo.gs versión 47
+<!-- APP DE CHECKS · versión 50 · va junto con Codigo.gs versión 50
      El MISMO archivo sirve en Apps Script (link /exec) y en GitHub Pages (app instalable).
      En GitHub Pages solo hay que poner el link /exec en API_URL (más abajo). -->
 <html lang="es">
@@ -100,7 +100,9 @@
   .grad{margin-top:14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px}
   .grad .gradT{font-size:14px;font-weight:700;color:var(--muted)}
   .grad .check{margin-top:8px;border:0;padding:6px 0}
-  #modalPalabra,#modalIncid{z-index:18} /* encima del resumen, para la foto de fin de jornada */
+  #modalPalabra,#modalIncid{z-index:18}
+  #modalGps{z-index:20}
+  #gpsTabla td{padding:4px 2px;border-bottom:1px solid var(--line)} /* encima del resumen, para la foto de fin de jornada */
   #modalPregunta{z-index:19} /* confirmaciones, encima de todo */
   /* Ventana de ventas (pantalla completa) */
   #modalVentas{position:fixed;inset:0;background:var(--bg);z-index:17;display:flex;flex-direction:column}
@@ -290,6 +292,18 @@
       <input type="checkbox" class="switch" id="chkModo" aria-label="Modo sin señal" onchange="cambiarModo(this.checked)">
     </div>
 
+    <!-- El celular da ubicación APROXIMADA (±1–3 km): todas las tiendas saldrían en el mismo punto -->
+    <div class="card hidden" id="avisoAprox" style="background:#fff7ed;border:2px solid #f59e0b;color:#7c2d12">
+      <b>📍 Tu celular está dando una ubicación aproximada (±<span id="txtAprox">2000</span> m).</b>
+      <div style="margin:6px 0">Así todas tus tiendas quedan en el mismo punto. Para corregirlo:</div>
+      <ol style="margin:0;padding-left:22px;line-height:1.5">
+        <li>Ajustes → Apps → <b>Chrome</b> → Permisos → Ubicación → <b>Permitir solo mientras se usa</b> y activa <b>Usar ubicación precisa</b>.</li>
+        <li>Ajustes → Ubicación → <b>Servicios de ubicación</b> → <b>Precisión de la ubicación de Google</b>: activada.</li>
+        <li>Cierra la app por completo y vuelve a abrirla.</li>
+      </ol>
+      <button class="btn sec" style="margin-top:10px" onclick="abrirPruebaGps()">📍 Probar mi ubicación</button>
+    </div>
+
     <!-- Registros guardados en el celular (sin señal) -->
     <div class="card hidden" id="cardPendientes">
       <div id="txtPendientes" style="font-size:15px"></div>
@@ -409,7 +423,8 @@
     <div id="supLista"></div>
     <div id="supDet" class="hidden"></div>
   </section>
-  <div class="nota" id="pieVersion" style="text-align:center;margin:18px 0 8px"></div>
+  <div class="nota" id="pieVersion" style="text-align:center;margin:18px 0 4px"></div>
+  <div style="text-align:center;margin:0 0 10px"><button class="link" style="color:var(--pri);border-color:var(--line);background:#fff" onclick="abrirPruebaGps()">📍 Probar mi ubicación</button></div>
 </main>
 <div id="visor" class="hidden" onclick="mostrar('visor', false)"><img id="visorImg" alt="Foto"></div>
 
@@ -484,6 +499,17 @@
     <button class="btn" onclick="fotoIncidencia(false)">📷 Tomar foto</button>
     <button class="btn sec" onclick="fotoIncidencia(true)">🖼️ Elegir de la galería</button>
     <button class="btn sec" onclick="cancelarIncid()">Cancelar</button>
+  </div>
+</div>
+<!-- Prueba de ubicación: lecturas en vivo para saber qué entrega el celular -->
+<div id="modalGps" class="modal hidden">
+  <div class="caja" style="text-align:left;max-height:92vh;overflow:auto">
+    <div class="pt" style="text-align:center">📍 PRUEBA DE UBICACIÓN</div>
+    <div class="nota" id="gpsInfo" style="margin:8px 0"></div>
+    <div id="gpsVeredicto" style="padding:12px;border-radius:12px;background:#eef2ff;font-size:15px;margin:8px 0">Buscando ubicación… quédate en un lugar con cielo abierto si puedes.</div>
+    <table style="width:100%;font-size:13px;border-collapse:collapse" id="gpsTabla"></table>
+    <div class="nota" style="margin-top:8px">Toma captura de esta pantalla después de 30 segundos y mándasela a tu supervisor.</div>
+    <button class="btn sec" onclick="cerrarPruebaGps()">Cerrar</button>
   </div>
 </div>
 <!-- Confirmaciones (reemplaza la ventana del navegador) -->
@@ -599,7 +625,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 47;
+  const VERSION_APP = 50;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -1694,7 +1720,7 @@
         if (check.accion === 'ENTRADA') limpiarFormulario();
         pintar();
         // Se muestra cuánto tardó, para detectar si algo va lento
-        const nota = pos ? '' : ' · ⚠️ sin GPS';
+        const nota = !pos ? ' · ⚠️ sin GPS' : pos.accuracy > APROX_M ? ' · ⚠️ ubicación aproximada' : '';
         aviso(r.enviado ? `✓ ${NOMBRES[check.accion]} registrada${nota} (${seg()} s)` : sinSenal + nota, r.enviado && pos ? '' : 'pendiente');
       }
       if (navigator.vibrate) navigator.vibrate(80);
@@ -1861,7 +1887,9 @@
     }
     cargando(false);
     const p = sup.dia.personal;
-    $('supPersona').innerHTML = '<option value="">Todo el personal</option>' +
+    const ger = sup.dia.alcance === 'GERENTE';
+    $('titulo').textContent = ger ? 'Gerencia' : 'Supervisión';
+    $('supPersona').innerHTML = `<option value="">${ger ? 'Todo el personal' : 'Todo mi equipo'}</option>` +
       p.map(x => `<option>${esc(x.implant)}</option>`).join('');
     if (persona && p.some(x => x.implant === persona)){ $('supPersona').value = persona; supElegir(persona); }
     else { $('supPersona').value = ''; supPintarLista(); }
@@ -1873,7 +1901,16 @@
     const ini = p.filter(x => x.inicio).length;
     const tiendas = p.reduce((s, x) => s + x.tiendas, 0), ventas = p.reduce((s, x) => s + x.ventas, 0);
     const monto = p.reduce((s, x) => s + x.monto, 0);
-    $('supLista').innerHTML = `<div class="nota" style="margin:0 2px 8px">${esc(fechaLarga(f))}</div>
+    const ger = sup.dia.alcance === 'GERENTE';
+    if (!p.length){
+      $('supLista').innerHTML = ger
+        ? `<div class="card"><div class="vacio">Nadie tiene supervisor asignado.<br>
+           En la hoja USUARIOS, columna E (SUPERVISOR), escribe el supervisor de cada implant.</div></div>`
+        : `<div class="card"><div class="vacio">Aún no tienes personal asignado.<br>
+           En la hoja USUARIOS, columna E (SUPERVISOR), deben escribir tu nombre junto a cada implant de tu equipo.</div></div>`;
+      return;
+    }
+    $('supLista').innerHTML = `<div class="nota" style="margin:0 2px 8px">${(ger ? '👥 Todos los equipos: ' : '👥 Tu equipo: ') + p.length + (p.length === 1 ? ' persona' : ' personas')} · ${esc(fechaLarga(f))}</div>
       <div class="sup-tot">
         <div class="cifra"><b>${ini}/${p.length}</b><span>Iniciaron</span></div>
         <div class="cifra"><b>${tiendas}</b><span>Tiendas</span></div>
@@ -1888,6 +1925,7 @@
           <span>Coaching: ${x.coaching === 'Sí' ? (x.evidencia ? '✅ Sí' : '⚠️ Sí, sin evidencia') : x.coaching === 'No' ? 'No' : '—'}</span>
           <span>🏪 ${x.tiendas} ${x.tiendas === 1 ? 'tienda' : 'tiendas'}${x.enCurso ? ' (1 en curso)' : ''}</span>
           ${x.sinGps ? `<span>📍 ${x.sinGps} sin GPS</span>` : ''}
+          ${x.aprox ? `<span>📍 ${x.aprox} con ubicación aproximada</span>` : ''}
           <span>🛒 ${x.ventas} ${x.ventas === 1 ? 'venta' : 'ventas'} · ${pesos(x.monto)}${x.cajas ? ' · ' + cajasTxt(x.cajas) : ''}</span>
         </div>` : ''}
       </div>`).join('');
@@ -1914,7 +1952,7 @@
     const kv = (k, v) => v ? `<b>${k}</b><span>${v}</span>` : '';
     const mapa = (url, txt) => url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>` : '';
     const cab = `<div class="card det">
-      <button class="btn sec" style="margin-top:0" onclick="supElegir('')">← Todo el personal</button>
+      <button class="btn sec" style="margin-top:0" onclick="supElegir('')">← ${sup.dia.alcance === 'GERENTE' ? 'Todo el personal' : 'Todo mi equipo'}</button>
       <h2 style="margin-top:12px">${esc(d.implant)}</h2>
       <div class="nota" style="margin-bottom:8px">${esc(fechaLarga(d.fecha))}</div>
       ${j ? `<div class="kv">
@@ -1945,7 +1983,7 @@
 
     const visitas = d.visitas.length ? d.visitas.map(v => `<div class="card det">
       <h3>🏪 ${esc(v.tienda)}</h3>
-      <div class="nota">${esc(v.entrada)} – ${v.salida ? esc(v.salida) + ' · ' + v.minutos + ' min' : 'en curso'}${mapa(v.mapa, '📍 mapa')}${v.sinGps ? ` · <b>⚠️ Sin GPS (${esc(v.sinGps.toLowerCase())})</b>` : ''}</div>
+      <div class="nota">${esc(v.entrada)} – ${v.salida ? esc(v.salida) + ' · ' + v.minutos + ' min' : 'en curso'}${mapa(v.mapa, '📍 mapa')}${v.sinGps ? ` · <b>⚠️ Sin GPS (${esc(v.sinGps.toLowerCase())})</b>` : ''}${v.prec > APROX_M ? ` · <b>⚠️ Ubicación aproximada (±${Math.round(v.prec).toLocaleString('es-MX')} m)</b>` : ''}</div>
       <div class="nota">${v.datos.map(x => esc(x.nombre) + ': ' + esc(x.valor)).concat(v.cp ? ['CP ' + esc(v.cp)] : [])
         .concat(v.grad1 ? ['3°–12° (RTD): ' + esc(v.grad1), '13°–45°: ' + esc(v.grad2)] : []).join(' · ')}</div>
       ${v.ventas.length ? `<table class="vta"><tr><th>Producto</th><th class="n">Pzs</th><th class="n">Cajas</th><th class="n">Monto</th></tr>
@@ -1998,9 +2036,11 @@
   function supAlertaGps(d){
     const sin = d.visitas.filter(v => !v.pto);
     if (!d.visitas.length) return '';
-    return sin.length
+    const aprox = d.visitas.filter(v => v.pto && v.prec > APROX_M);
+    const avAprox = aprox.length ? `<div class="alerta-gps" style="background:#fff7ed;color:#7c2d12">⚠️ <b>${aprox.length} de ${d.visitas.length} tiendas</b> con ubicación aproximada (±1–3 km): pueden salir todas en el mismo punto. Su celular no tiene activada la ubicación precisa.</div>` : '';
+    return avAprox + (sin.length
       ? `<div class="alerta-gps">⚠️ <b>${sin.length} de ${d.visitas.length} tiendas</b> sin coordenadas (no salen en el mapa): ${sin.map(v => esc(v.tienda)).join(', ')}</div>`
-      : `<div class="nota">✅ Todas las tiendas tienen coordenadas.</div>`;
+      : (aprox.length ? '' : `<div class="nota">✅ Todas las tiendas tienen coordenadas.</div>`));
   }
   let leafletListo = null;
   function cargarLeaflet(){
@@ -2193,7 +2233,7 @@
     if (vigilando || !navigator.geolocation) return;
     vigilando = true;
     navigator.geolocation.watchPosition(
-      p => { ultimaPos = { coords: p.coords, t: Date.now() }; },
+      p => { ultimaPos = { coords: p.coords, t: Date.now() }; revisarPrecision(p.coords.accuracy); },
       () => {},
       { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 }
     );
@@ -2206,7 +2246,70 @@
   function intento(opciones){
     return new Promise((res, rej) =>
       navigator.geolocation.getCurrentPosition(
-        p => { ultimaPos = { coords: p.coords, t: Date.now() }; res(p.coords); }, rej, opciones));
+        p => { ultimaPos = { coords: p.coords, t: Date.now() }; revisarPrecision(p.coords.accuracy); res(p.coords); }, rej, opciones));
+  }
+  // Ubicación aproximada (Android da ±1–3 km cuando Chrome no tiene "ubicación precisa"): se avisa en pantalla
+  const APROX_M = 1000;
+  function revisarPrecision(acc){
+    const aprox = Number(acc) > APROX_M;
+    mostrar('avisoAprox', aprox);
+    if (aprox) $('txtAprox').textContent = Math.round(acc).toLocaleString('es-MX');
+  }
+
+  /* -------- Prueba de ubicación (diagnóstico) -------- */
+  let gpsVigia = null, gpsLect = [], gpsT0 = 0, gpsReloj = null;
+  async function abrirPruebaGps(){
+    gpsLect = []; gpsT0 = Date.now();
+    mostrar('modalGps', true);
+    const ua = navigator.userAgent;
+    const nav = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /MiuiBrowser|XiaoMi/.test(ua) ? 'Navegador Xiaomi' : /EdgA|Edg\//.test(ua) ? 'Edge'
+      : /Firefox/.test(ua) ? 'Firefox' : /OPR|Opera/.test(ua) ? 'Opera' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'otro';
+    const inst = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'app instalada' : 'en el navegador';
+    const andr = (ua.match(/Android [\d.]+/) || ['—'])[0];
+    let perm = '—';
+    try{ perm = (await navigator.permissions.query({ name: 'geolocation' })).state; }catch(e){}
+    $('gpsInfo').innerHTML = `Navegador: <b>${esc(nav)}</b> (${esc(inst)}) · ${esc(andr)} · Permiso: <b>${esc({ granted: 'permitido', denied: 'BLOQUEADO', prompt: 'sin preguntar' }[perm] || perm)}</b> · Checks v${VERSION_APP}`;
+    pintarPruebaGps();
+    if (!navigator.geolocation){ $('gpsVeredicto').textContent = 'Este navegador no permite obtener ubicación.'; return; }
+    gpsVigia = navigator.geolocation.watchPosition(p => {
+      gpsLect.push({ t: Date.now(), lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy });
+      ultimaPos = { coords: p.coords, t: Date.now() }; revisarPrecision(p.coords.accuracy);
+      pintarPruebaGps();
+    }, e => { gpsLect.push({ t: Date.now(), error: e.code === 1 ? 'Permiso negado' : e.code === 3 ? 'Tardó demasiado' : 'Sin ubicación' }); pintarPruebaGps(); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    clearInterval(gpsReloj); gpsReloj = setInterval(pintarPruebaGps, 1000);
+  }
+  function cerrarPruebaGps(){
+    if (gpsVigia !== null && navigator.geolocation) navigator.geolocation.clearWatch(gpsVigia);
+    gpsVigia = null; clearInterval(gpsReloj); mostrar('modalGps', false);
+  }
+  function pintarPruebaGps(){
+    const seg = Math.round((Date.now() - gpsT0) / 1000);
+    const ok = gpsLect.filter(x => !x.error), err = gpsLect.filter(x => x.error);
+    $('gpsTabla').innerHTML = '<tr><td><b>Hora</b></td><td><b>Latitud, longitud</b></td><td><b>Precisión</b></td></tr>' +
+      gpsLect.slice(-8).reverse().map(x => `<tr><td>${new Date(x.t).toLocaleTimeString('es-MX')}</td>` + (x.error
+        ? `<td colspan="2">⚠️ ${esc(x.error)}</td>`
+        : `<td>${x.lat.toFixed(6)}, ${x.lng.toFixed(6)}</td><td><b>±${Math.round(x.acc).toLocaleString('es-MX')} m</b></td>`) + '</tr>').join('');
+    const v = $('gpsVeredicto');
+    const mejor = ok.length ? Math.min(...ok.map(x => x.acc)) : null;
+    if (!ok.length && err.length){ v.style.background = '#fee2e2'; v.innerHTML = `❌ <b>${esc(err[err.length - 1].error)}</b>. Revisa que la ubicación esté encendida y que el navegador tenga permiso. (${seg} s)`; return; }
+    if (!ok.length){ v.style.background = '#eef2ff'; v.textContent = `Buscando ubicación… (${seg} s)`; return; }
+    if (mejor <= 100){ v.style.background = '#dcfce7'; v.innerHTML = `✅ <b>Ubicación precisa</b> (±${Math.round(mejor)} m). Todo bien. (${seg} s)`; return; }
+    const iguales = ok.length > 1 && ok.every(x => x.lat === ok[0].lat && x.lng === ok[0].lng);
+    if (mejor > APROX_M){
+      v.style.background = '#fff7ed';
+      v.innerHTML = `⚠️ <b>Ubicación APROXIMADA</b> (±${Math.round(mejor).toLocaleString('es-MX')} m${iguales ? ', siempre el mismo punto' : ''}). Android le está dando al navegador una ubicación recortada. Revisa, en este orden:
+        <ol style="margin:6px 0 0;padding-left:20px;line-height:1.45">
+          <li>Ajustes → Apps → <b>Checks</b> (si aparece) → Permisos → Ubicación → <b>Usar ubicación precisa</b>.</li>
+          <li>Ajustes → Apps → <b>${/Samsung/.test($('gpsInfo').textContent) ? 'Samsung Internet' : 'Chrome'}</b> → Permisos → Ubicación → <b>Usar ubicación precisa</b>.</li>
+          <li>En el navegador: ⋮ → Configuración → Configuración de sitios → Ubicación → que este sitio esté <b>Permitido</b>.</li>
+          <li>Opciones de desarrollador → <b>Seleccionar app de ubicación simulada</b>: “Ninguna”.</li>
+          <li>Reinicia el celular y vuelve a probar.</li>
+        </ol> (${seg} s)`;
+      return;
+    }
+    v.style.background = '#fef9c3';
+    v.innerHTML = `⏳ Precisión media (±${Math.round(mejor)} m). Espera unos segundos o acércate a una ventana o a la calle. (${seg} s)`;
   }
 
   async function pedirUbicacion(){
