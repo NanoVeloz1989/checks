@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP DE CHECKS · versión 50 · va junto con Codigo.gs versión 50
+<!-- APP DE CHECKS · versión 51 · va junto con Codigo.gs versión 51
      El MISMO archivo sirve en Apps Script (link /exec) y en GitHub Pages (app instalable).
      En GitHub Pages solo hay que poner el link /exec en API_URL (más abajo). -->
 <html lang="es">
@@ -206,6 +206,30 @@
   .kv b{color:var(--muted);font-weight:600}
   #visor{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:grid;place-items:center;padding:10px}
   #visor img{max-width:100%;max-height:100%}
+  /* Asistencia de la quincena */
+  #modalAsis{position:fixed;inset:0;background:var(--bg);z-index:16;display:flex;flex-direction:column}
+  #modalAsis .top{background:#334155;color:#fff;padding:14px 16px}
+  #modalAsis .top h2{margin:0;font-size:18px}
+  #modalAsis .cuerpo{flex:1;overflow:auto;padding:12px 16px}
+  #modalAsis .pie{background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  #modalAsis .pie .btn{margin-top:8px}
+  .fila2{display:flex;gap:8px}.fila2>div{flex:1;min-width:0}
+  .asis-t{overflow-x:auto;background:#fff;border-radius:12px}
+  .asis-t table{border-collapse:collapse;font-size:13px}
+  .asis-t th,.asis-t td{border:1px solid var(--line);padding:6px 4px;text-align:center;min-width:30px}
+  .asis-t th{background:#f8fafc;font-size:11px;font-weight:700;line-height:1.2}
+  .asis-t td.n{text-align:left;min-width:110px;max-width:130px;font-weight:600;position:sticky;left:0;background:#fff;z-index:1;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .asis-t td.c{cursor:pointer;font-weight:700}
+  .asis-t td.aj{box-shadow:inset 0 0 0 2px #1f6feb}
+  .asis-t td.sel{outline:3px solid #1f6feb;outline-offset:-3px}
+  .cA{}.cR{background:#ffedd5;color:#9a3412}.cF{background:#fee2e2;color:#991b1b}.cD{background:#e5e7eb;color:#334155}
+  .cV{background:#dbeafe;color:#1e40af}.cI{background:#ede9fe;color:#5b21b6}.cG{background:#dcfce7;color:#166534}
+  .cS{background:#fef9c3;color:#854d0e}.cL,.cFL{background:#cffafe;color:#155e75}.cN{background:#fef3c7;color:#92400e}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{padding:8px 11px;border-radius:999px;border:1px solid #cbd5e1;font-size:14px;background:#fff}
+  .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .leyenda{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
   .hidden{display:none !important}
 </style>
 </head>
@@ -419,6 +443,7 @@
       <label for="supPersona">Personal</label>
       <select id="supPersona" onchange="supElegir(this.value)"><option value="">Todo el personal</option></select>
       <button class="btn sec" onclick="supCargar()">🔄 Actualizar</button>
+      <button class="btn" onclick="abrirAsistencia()">📋 Asistencia de la quincena</button>
     </div>
     <div id="supLista"></div>
     <div id="supDet" class="hidden"></div>
@@ -487,6 +512,26 @@
   </div>
 </div>
 
+<!-- Asistencia de la quincena (supervisión) -->
+<div id="modalAsis" class="hidden">
+  <div class="top"><h2>📋 Asistencia de la quincena</h2><div class="sub" id="asisSub" style="font-size:13px;opacity:.9"></div></div>
+  <div class="cuerpo">
+    <div class="card">
+      <div class="fila2">
+        <div><label for="asisDesde">Desde</label><input id="asisDesde" type="date"></div>
+        <div><label for="asisHasta">Hasta</label><input id="asisHasta" type="date"></div>
+      </div>
+      <label for="asisQuincena">Quincena</label>
+      <input id="asisQuincena" type="text" maxlength="40" placeholder="Ej.: QUINCENA 23">
+      <button class="btn sec" onclick="asisCargar()">Ver asistencia</button>
+    </div>
+    <div id="asisCuerpo"></div>
+  </div>
+  <div class="pie">
+    <button class="btn" id="btnAsisExcel" onclick="asisDescargar()" disabled>⬇️ Descargar Excel</button>
+    <button class="btn sec" onclick="mostrar('modalAsis', false)">Cerrar</button>
+  </div>
+</div>
 <input type="file" id="camara" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="galeria" accept="image/*" class="hidden"><!-- foto de la galería (solo incidencia) -->
 <!-- Incidencia o retardo: motivo + foto (cámara o galería) -->
@@ -625,7 +670,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 50;
+  const VERSION_APP = 51;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -1645,12 +1690,59 @@
     input.click();
   }
 
-  function fotoElegida(e){
+  async function fotoElegida(e){
     const archivo = e.target.files[0];
     const check = checkPendiente; checkPendiente = null;
     if (!archivo || !check) return;
     if (check.accion === 'INCIDENCIA'){ incidenciaElegida(check.inicio, archivo); return; }
+    // Fin de ruta preventa: solo una foto tomada en este momento con la cámara (no de la galería)
+    if (check.accion === 'FIN_PREV' && !(await fotoReciente(archivo))){
+      await preguntar('📷 La foto de FIN DE RUTA PREVENTA debe tomarse en este momento con la cámara.\n\nNo se aceptan fotos de la galería. Toca la casilla otra vez y toma la foto.', 'Entendido', false, null);
+      return;
+    }
     enviar(check, archivo);
+  }
+
+  // ¿La foto se tomó hace menos de 5 minutos? (fecha del archivo y fecha de la foto en el JPG)
+  const RECIENTE_MS = 5 * 60 * 1000;
+  async function fotoReciente(archivo){
+    const ahora = Date.now();
+    if (archivo.lastModified && ahora - archivo.lastModified > RECIENTE_MS) return false;
+    try{
+      const exif = await fechaExif(archivo);
+      if (exif && Math.abs(ahora - exif) > RECIENTE_MS) return false;
+    }catch(e){ /* sin fecha en la foto: se acepta */ }
+    return true;
+  }
+  // Fecha de la foto guardada por la cámara dentro del JPG (DateTimeOriginal / DateTime), hora del celular
+  async function fechaExif(archivo){
+    const b = new DataView(await archivo.slice(0, 131072).arrayBuffer());
+    if (b.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 4 < b.byteLength){
+      const marca = b.getUint16(o), largo = b.getUint16(o + 2);
+      if (marca === 0xFFE1 && b.getUint32(o + 4) === 0x45786966){ // "Exif"
+        const t = o + 10, le = b.getUint16(t) === 0x4949;
+        const u16 = x => b.getUint16(x, le), u32 = x => b.getUint32(x, le);
+        const leerTexto = (pos, n) => { let s = ''; for (let i = 0; i < n - 1; i++) s += String.fromCharCode(b.getUint8(t + pos + i)); return s; };
+        let encontrada = null;
+        const ifd = (pos, profundidad) => {
+          if (profundidad > 2 || t + pos + 2 > b.byteLength) return;
+          const n = u16(t + pos);
+          for (let i = 0; i < n; i++){
+            const e = t + pos + 2 + i * 12, tag = u16(e);
+            if ((tag === 0x9003 || (tag === 0x0132 && !encontrada)) ) encontrada = leerTexto(u32(e + 8), 20);
+            if (tag === 0x8769) ifd(u32(e + 8), profundidad + 1);
+          }
+        };
+        ifd(u32(t + 4), 0);
+        const m = encontrada && encontrada.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+        return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
+      }
+      if ((marca & 0xFF00) !== 0xFF00) break;
+      o += 2 + largo;
+    }
+    return null;
   }
   $('camara').addEventListener('change', fotoElegida);
   $('galeria').addEventListener('change', fotoElegida);
@@ -2089,6 +2181,225 @@
     }catch(e){ const el = ph(); if (el) el.textContent = esErrorDeRed(e) ? 'Sin señal' : 'No se pudo cargar'; }
   }
   function verFoto(src){ $('visorImg').src = src; mostrar('visor', true); }
+
+  /* ======================= ASISTENCIA DE LA QUINCENA ======================= */
+  let asis = null, asisSel = null;
+  const CODIGO_TXT = { A: 'Asistencia', R: 'Retardo', F: 'Falta', I: 'Incapacidad', G: 'Permiso con goce', S: 'Permiso sin goce',
+    V: 'Vacaciones', L: 'Descanso laborado', D: 'Descanso', FL: 'Festivo laborado' };
+  const fechaCorta = f => f.slice(8, 10) + '/' + f.slice(5, 7);
+  const sumarDias = (f, n) => { const [a, m, d] = f.split('-').map(Number); const x = new Date(Date.UTC(a, m - 1, d + n)); return x.toISOString().slice(0, 10); };
+  const claseCod = c => c ? 'c' + c : '';
+
+  function abrirAsistencia(){
+    if (!$('asisHasta').value) $('asisHasta').value = fechaHoy();
+    if (!$('asisDesde').value) $('asisDesde').value = sumarDias($('asisHasta').value, -14);
+    $('asisSub').textContent = implant;
+    mostrar('modalAsis', true);
+    if (!asis) asisCargar();
+  }
+
+  async function asisCargar(){
+    const desde = $('asisDesde').value, hasta = $('asisHasta').value;
+    if (!desde || !hasta){ aviso('Elige las fechas', 'error'); return; }
+    cargando(true, 'Armando la asistencia…');
+    try{ asis = await conTiempo(srv('supAsistencia', implant, token(), desde, hasta), 60000); }
+    catch(e){
+      cargando(false);
+      if (esErrorSesion(e)){ mostrar('modalAsis', false); pedirLogin(errMsg(e)); return; }
+      aviso(esErrorDeRed(e) ? '📶 La asistencia necesita señal' : errMsg(e), 'error'); return;
+    }
+    cargando(false);
+    asisSel = null;
+    asisPintar();
+  }
+
+  function asisPintar(){
+    const a = asis;
+    $('btnAsisExcel').disabled = !a || !a.personas.length;
+    if (!a.personas.length){ $('asisCuerpo').innerHTML = '<div class="card"><div class="vacio">No tienes personal asignado.</div></div>'; return; }
+    const ini = d => d.dia.slice(0, 2).toUpperCase().replace('MI', 'MI').replace('SA', 'SÁ');
+    const cab = '<tr><th style="text-align:left">Nombre</th>' + a.dias.map(d => `<th>${ini(d)}<br>${d.fecha.slice(8, 10)}</th>`).join('') + '</tr>';
+    const filas = a.personas.map((p, i) => '<tr><td class="n">' + esc(p.implant) + '</td>' + a.dias.map(d => {
+      const x = p.dias[d.fecha];
+      const sel = asisSel && asisSel.i === i && asisSel.fecha === d.fecha ? ' sel' : '';
+      return `<td class="c ${claseCod(x.codigo)}${x.ajuste ? ' aj' : ''}${sel}" onclick="asisElegir(${i}, '${d.fecha}')">${esc(x.codigo || '·')}</td>`;
+    }).join('') + '</tr>').join('');
+    $('asisCuerpo').innerHTML = `<div class="nota" style="margin:0 2px 8px">${a.alcance === 'GERENTE' ? '👥 Todos los equipos' : '👥 Tu equipo'}: ${a.personas.length} · del ${fechaCorta(a.desde)} al ${fechaCorta(a.hasta)}. Toca un día para cambiarlo.</div>
+      <div class="asis-t"><table>${cab}${filas}</table></div>
+      <div id="asisEditor"></div>
+      <div class="leyenda"><b>A</b> asistencia · <b>R</b> retardo · <b>F</b> falta · <b>D</b> descanso · <b>L</b> descanso laborado · <b>FL</b> festivo laborado · <b>V</b> vacaciones · <b>I</b> incapacidad · <b>G/S</b> permiso con/sin goce · borde azul = corregido por el supervisor</div>`;
+    if (asisSel) asisPintarEditor();
+  }
+
+  function asisElegir(i, fecha){ asisSel = { i, fecha, codigo: asis.personas[i].dias[fecha].codigo }; asisPintar();
+    setTimeout(() => { const e = $('asisEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); }
+
+  function asisDetalle(x){
+    const t = [];
+    if (x.inicio) t.push(`Inició ${x.inicio}` + (x.horario && x.horario.entrada ? ` (entrada ${x.horario.entrada}${x.horario.maxima ? ', máxima ' + x.horario.maxima : ''})` : ''));
+    else t.push('Sin registro en la app');
+    if (x.fueraMax) t.push('⚠️ después de la hora máxima');
+    if (x.motivoIncid) t.push(`Incidencia: “${x.motivoIncid}”${x.justif ? ' · ' + x.justif.toLowerCase() : ' · por revisar'}`);
+    if (x.festivo) t.push('Festivo: ' + x.festivo);
+    if (x.ajuste) t.push(`Corregido (la app calculó: ${x.auto || '—'})` + (x.ajuste.capturo ? ' por ' + x.ajuste.capturo : ''));
+    return t.join(' · ');
+  }
+
+  function asisPintarEditor(){
+    const p = asis.personas[asisSel.i], x = p.dias[asisSel.fecha];
+    const [a, m, d] = asisSel.fecha.split('-').map(Number);
+    const diaTxt = new Date(a, m - 1, d).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('asisEditor').innerHTML = `<div class="card" style="margin-top:12px;border:2px solid var(--pri)">
+      <b>${esc(p.implant)} · ${esc(diaTxt)}</b>
+      <div class="nota">${esc(asisDetalle(x))}</div>
+      <div class="chips">${asis.codigos.map(c => `<button class="chip ${asisSel.codigo === c ? 'on' : ''}" onclick="asisCodigo('${c}')">${c} ${esc(CODIGO_TXT[c] || '')}</button>`).join('')}</div>
+      <div id="asisMotivoCaja" class="${asisSel.codigo === 'F' ? '' : 'hidden'}">
+        <label for="asisMotivo">Motivo de la falta</label>
+        <select id="asisMotivo"><option value="">Elige el motivo…</option>${asis.motivos.map(mo => `<option ${x.motivo === mo ? 'selected' : ''}>${esc(mo)}</option>`).join('')}</select>
+      </div>
+      <label for="asisObs">Observación (opcional)</label>
+      <input id="asisObs" type="text" maxlength="300" value="${esc(x.obs || '')}" placeholder="Ej.: entregó certificado del IMSS">
+      <button class="btn" onclick="asisGuardar()">Guardar</button>
+      ${x.ajuste ? '<button class="btn sec" onclick="asisGuardar(true)">Quitar corrección (volver a lo de la app)</button>' : ''}
+    </div>`;
+  }
+  function asisCodigo(c){ asisSel.codigo = c; asisPintarEditor(); }
+
+  async function asisGuardar(quitar){
+    const p = asis.personas[asisSel.i], fecha = asisSel.fecha;
+    const codigo = quitar ? '' : asisSel.codigo;
+    const motivo = codigo === 'F' ? $('asisMotivo').value : '';
+    const obs = quitar ? '' : $('asisObs').value.trim();
+    if (!quitar && !codigo){ aviso('Elige un código', 'error'); return; }
+    if (codigo === 'F' && !motivo){ aviso('Elige el motivo de la falta', 'error'); return; }
+    cargando(true, 'Guardando…');
+    try{
+      await conTiempo(srv('supAjustarAsistencia', implant, token(), fecha, p.implant, codigo, motivo, obs), 30000);
+      const x = p.dias[fecha];
+      if (quitar){ x.ajuste = null; x.codigo = x.auto; x.motivo = ''; x.obs = ''; }
+      else { x.ajuste = { codigo, motivo, obs, capturo: implant }; x.codigo = codigo; x.motivo = motivo; x.obs = obs; }
+      asisSel = null;
+      asisPintar();
+      aviso('✓ Guardado');
+    }catch(e){
+      if (esErrorSesion(e)){ cargando(false); mostrar('modalAsis', false); pedirLogin(errMsg(e)); return; }
+      aviso(esErrorDeRed(e) ? '📶 Necesitas señal para guardar' : errMsg(e), 'error');
+    }
+    cargando(false);
+  }
+
+  // Observaciones de una persona en el periodo (van al Excel)
+  function asisObservaciones(p){
+    const por = c => asis.dias.filter(d => p.dias[d.fecha].codigo === c).map(d => ({ f: fechaCorta(d.fecha), x: p.dias[d.fecha] }));
+    const t = [];
+    const r = por('R');
+    if (r.length) t.push(`${r.length} ${r.length === 1 ? 'retardo' : 'retardos'}: ` + r.map(o => `${o.f}${o.x.inicio ? ' (' + o.x.inicio + ')' : ''}${o.x.motivoIncid ? ' ' + o.x.motivoIncid : ''}`).join('; '));
+    const f = por('F');
+    if (f.length) t.push(`${f.length} ${f.length === 1 ? 'falta' : 'faltas'}: ` + f.map(o => o.f + (o.x.motivo ? ' ' + o.x.motivo : '')).join('; '));
+    const l = por('L'), fl = por('FL');
+    if (l.length) t.push('Descanso laborado: ' + l.map(o => o.f).join(', '));
+    if (fl.length) t.push('Festivo laborado: ' + fl.map(o => o.f).join(', '));
+    asis.dias.forEach(d => { const x = p.dias[d.fecha];
+      if (x.justif === 'APROBADA' && x.tarde) t.push(`Retardo justificado ${fechaCorta(d.fecha)} (${x.inicio}${x.motivoIncid ? ', ' + x.motivoIncid : ''})`);
+      if (x.obs) t.push(`${fechaCorta(d.fecha)}: ${x.obs}`); });
+    return t.join('. ');
+  }
+
+  let exceljsListo = null;
+  function cargarExcelJS(){
+    if (window.ExcelJS) return Promise.resolve();
+    if (exceljsListo) return exceljsListo;
+    exceljsListo = new Promise((res, rej) => {
+      const js = document.createElement('script');
+      js.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      js.onload = () => res(); js.onerror = () => { exceljsListo = null; rej(new Error('excel')); };
+      document.head.appendChild(js);
+    });
+    return exceljsListo;
+  }
+
+  // Excel con el formato de incidencias (hoja FORMATO DE INCIDENCIAS + catálogo MOTIVOS DE FALTAS)
+  async function asisDescargar(){
+    if (!asis || !asis.personas.length) return;
+    const quincena = $('asisQuincena').value.trim();
+    if (!quincena){ aviso('Escribe la quincena (ej. QUINCENA 23)', 'error'); $('asisQuincena').focus(); return; }
+    cargando(true, 'Preparando Excel…');
+    try{ await cargarExcelJS(); }
+    catch(e){ cargando(false); aviso('📶 No se pudo preparar el Excel (revisa tu señal)', 'error'); return; }
+    try{
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('FORMATO DE INCIDENCIAS');
+      const fino = { style: 'thin' }, borde = { top: fino, left: fino, bottom: fino, right: fino };
+      const n = asis.dias.length, cTot = 6 + n, cObs = cTot + 1, cInf = cObs + 1;
+      const enc = ['QUINCENA', 'DEPARTAMENTO', 'ZONA', 'PUESTO', 'NOMBRE COMPLETO']
+        .concat(asis.dias.map(d => { const [a, m, dd] = d.fecha.split('-').map(Number); return new Date(Date.UTC(a, m - 1, dd, 12)); }))
+        .concat(['TOTAL INCAPACIDADES', 'OBSERVACIONES', 'INFONAVIT (APLICA/NO APLICA)']);
+      const h = ws.addRow(enc);
+      h.height = 30;
+      h.eachCell((c, i) => {
+        c.font = { name: 'Calibri', size: 11, bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        c.border = { top: { style: 'medium' }, left: fino, bottom: { style: 'medium' }, right: fino };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
+        if (i >= 6 && i < cTot) c.numFmt = 'dd-mmm';
+      });
+      const color = { R: 'FFFFEDD5', F: 'FFFEE2E2', D: 'FFE5E7EB', V: 'FFDBEAFE', I: 'FFEDE9FE', G: 'FFDCFCE7', S: 'FFFEF9C3', L: 'FFCFFAFE', FL: 'FFCFFAFE' };
+      asis.personas.forEach(p => {
+        const cods = asis.dias.map(d => p.dias[d.fecha].codigo);
+        const fila = ws.addRow([quincena.toUpperCase(), p.depto, p.zona, p.puesto, p.implant.toUpperCase()]
+          .concat(cods)
+          .concat([cods.filter(c => c === 'I').length, asisObservaciones(p), p.infonavit]));
+        fila.eachCell({ includeEmpty: true }, (c, i) => {
+          c.font = { name: 'Calibri', size: 11 };
+          c.border = borde;
+          c.alignment = { vertical: 'middle', horizontal: i >= 6 && i <= cTot ? 'center' : 'left', wrapText: i === cObs };
+          const cod = i >= 6 && i < cTot ? String(cods[i - 6] || '') : '';
+          const fg = color[cod] || '';
+          if (fg) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fg } };
+        });
+      });
+      ws.columns.forEach((col, i) => { col.width = i === 0 ? 14 : i === 1 ? 16 : i === 2 ? 22 : i === 3 ? 20 : i === 4 ? 40
+        : i < cTot - 1 ? 6.5 : i === cTot - 1 ? 14 : i === cObs - 1 ? 65 : 18; });
+      ws.views = [{ state: 'frozen', xSplit: 5, ySplit: 1 }];
+
+      // Catálogo
+      const w2 = wb.addWorksheet('MOTIVOS DE FALTAS');
+      w2.columns = [{ width: 3 }, { width: 12 }, { width: 24 }, { width: 95 }];
+      const cat = [['INICIAL', 'EQUIVALENCIA', 'DESCRIPCION'],
+        ['A', 'ASISTENCIA', 'REGISTRÓ SU INICIO DE JORNADA EN LA APP CHECKS (SELFIE, PALABRA Y UBICACIÓN).'],
+        ['F', 'FALTA', 'CUANDO NO SE TENGA REGISTRO DE E/S EN BIOMETRICO. MAYOR A 4 F SE RETIENE NOMINA.'],
+        ['I', 'INCAPACIDAD', 'CUANDO SE TENGA UN CERTIFICADO EMITIDO POR IMSS'],
+        ['G', 'PERMISO CON GOCE', 'SE DEBERA ENTREGAR LA EVIDENCIA QUE SUSTENTE EL PERMISO, SÓLO SERÁ 1 PERMISO CON GOCE DE SUELDO A LA QUINCENA, EL CUAL SERÁ JUSTIFICADO.'],
+        ['S', 'PERMISO SIN GOCE', 'SE DEBERA ENTREGAR EL FORMATO DE PERMISO AUTORIZADO'],
+        ['V', 'VACACIONES', 'SE DEBERA ENTREGAR EL FORMATO DE VACACIONES AUTORIZADO'],
+        ['L', 'DESCANSO LABORADO', 'SI ASISTE EN SU DIA DE DESCANSO ANOTAR EN OBSERVACIONES EL NUMERO DE HORAS TRABAJADAS'],
+        ['D', 'DESCANSO', 'DE ACUERDO CON SU JORNADA, SE DEBERA ANOTAR SU DIA DE DESCANSO'],
+        ['"5"', 'TIEMPO EXTRA', 'SE DEBERA ANOTAR EL NUMERO DE HORAS EXTRAS QUE REALIZO EN EL DIA  QUE EL BIOMETRICO LO SUSTENTE'],
+        ['R', 'RETARDOS', 'SE COLOCARA LOS RETARDOS ACUMULADOS EN EL PERIODO'],
+        ['FL', 'FESTIVO LABORADO', '']];
+      cat.forEach((f, i) => {
+        const row = w2.getRow(i + 1);
+        f.forEach((v, j) => { const c = row.getCell(j + 2); c.value = v; c.border = borde;
+          c.font = { name: 'Calibri', size: 11, bold: i === 0 }; c.alignment = { vertical: 'middle', wrapText: true, horizontal: j < 2 ? 'center' : 'left' }; });
+      });
+      const listas = [['MOTIVOS DE FALTAS'].concat(asis.motivos), ['', 'ALTA EN EL PERIODO', 'BAJA DEL TRABAJADOR', 'NO SE HA PRESENTADO A LABORAR / FALTAS',
+        'INCAPACIDAD// RIESGO DE TRABAJO', 'CREDITO INFONAVIT', 'VACACIONES, PRIMA VACACIONAL']];
+      let fila = cat.length + 2;
+      listas.forEach(l => l.forEach((v, i) => { if (v === '' && i === 0){ fila++; return; }
+        w2.mergeCells(fila, 2, fila, 4); const c = w2.getCell(fila, 2); c.value = v;
+        c.font = { name: 'Calibri', size: 11, bold: i === 0 }; c.border = borde; fila++; }));
+
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `INCIDENCIAS_${quincena.replace(/[^\w]+/g, '_').toUpperCase()}_${asis.desde}_al_${asis.hasta}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      aviso('✓ Excel descargado');
+    }catch(e){ aviso('No se pudo armar el Excel: ' + errMsg(e), 'error'); }
+    cargando(false);
+  }
 
   /* -------- Modo sin señal -------- */
   function pintarModo(){
