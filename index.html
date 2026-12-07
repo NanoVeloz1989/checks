@@ -2236,9 +2236,9 @@
 
   function asisDetalle(x){
     const t = [];
-    if (x.inicio) t.push(`Inició ${x.inicio}` + (x.horario && x.horario.entrada ? ` (entrada ${x.horario.entrada}${x.horario.maxima ? ', máxima ' + x.horario.maxima : ''})` : ''));
+    if (x.inicio) t.push(`Inició ${x.inicio}` + (x.horario && (x.horario.entrada || x.horario.maxima) ? ` (entrada ${x.horario.entrada || '—'}${x.horario.maxima ? ', tolerancia ' + x.horario.maxima : ''})` : ''));
     else t.push('Sin registro en la app');
-    if (x.fueraMax) t.push('⚠️ después de la hora máxima');
+    if (x.tarde) t.push('⚠️ después de la tolerancia');
     if (x.motivoIncid) t.push(`Incidencia: “${x.motivoIncid}”${x.justif ? ' · ' + x.justif.toLowerCase() : ' · por revisar'}`);
     if (x.festivo) t.push('Festivo: ' + x.festivo);
     if (x.ajuste) t.push(`Corregido (la app calculó: ${x.auto || '—'})` + (x.ajuste.capturo ? ' por ' + x.ajuste.capturo : ''));
@@ -2249,8 +2249,9 @@
     const p = asis.personas[asisSel.i], x = p.dias[asisSel.fecha];
     const [a, m, d] = asisSel.fecha.split('-').map(Number);
     const diaTxt = new Date(a, m - 1, d).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
-    $('asisEditor').innerHTML = `<div class="card" style="margin-top:12px;border:2px solid var(--pri)">
-      <b>${esc(p.implant)} · ${esc(diaTxt)}</b>
+    $('asisEditor').innerHTML = `<div class="card" style="margin-top:12px;border:2px solid var(--pri);position:relative">
+      <button type="button" aria-label="Cerrar" onclick="asisCerrarEditor()" style="position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;line-height:1;color:var(--mut,#64748b);padding:4px 8px;cursor:pointer">✕</button>
+      <b style="display:block;padding-right:34px">${esc(p.implant)} · ${esc(diaTxt)}</b>
       <div class="nota">${esc(asisDetalle(x))}</div>
       <div class="chips">${asis.codigos.map(c => `<button class="chip ${asisSel.codigo === c ? 'on' : ''}" onclick="asisCodigo('${c}')">${c} ${esc(CODIGO_TXT[c] || '')}</button>`).join('')}</div>
       <div id="asisMotivoCaja" class="${asisSel.codigo === 'F' ? '' : 'hidden'}">
@@ -2264,6 +2265,14 @@
     </div>`;
   }
   function asisCodigo(c){ asisSel.codigo = c; asisPintarEditor(); }
+  function asisCerrarEditor(){ if (!asisSel) return; asisSel = null; asisPintar(); }
+  // Tocar fuera del recuadro de "modificar el registro" lo cierra sin cambiar nada
+  document.addEventListener('click', e => {
+    if (!asisSel || $('modalAsis').classList.contains('hidden')) return;
+    const ruta = e.composedPath ? e.composedPath() : [];
+    const dentro = ruta.some(el => el && (el.id === 'asisEditor' || (el.tagName === 'TD' && el.classList && el.classList.contains('c'))));
+    if (!dentro) asisCerrarEditor();
+  });
 
   async function asisGuardar(quitar){
     const p = asis.personas[asisSel.i], fecha = asisSel.fecha;
