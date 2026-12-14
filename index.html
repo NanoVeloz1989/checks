@@ -231,6 +231,33 @@
   .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
   .leyenda{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
   .hidden{display:none !important}
+  /* Actividades adicionales (v52) */
+  #modalAct,#modalSupAct{position:fixed;inset:0;background:var(--bg);z-index:16;display:flex;flex-direction:column}
+  #modalAct .top,#modalSupAct .top{background:#0f766e;color:#fff;padding:14px 16px}
+  #modalAct .top h2,#modalSupAct .top h2{margin:0;font-size:18px}
+  #modalAct .top .sub,#modalSupAct .top .sub{font-size:13px;opacity:.9}
+  #modalAct .cuerpo,#modalSupAct .cuerpo{flex:1;overflow:auto;padding:12px 16px}
+  #modalAct .pie,#modalSupAct .pie{background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  #modalAct .pie .btn,#modalSupAct .pie .btn{margin-top:8px}
+  .act-menu{display:grid;gap:10px}
+  .act-op{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid #99f6e4;
+    background:#fff;font-size:17px;font-weight:600;color:#134e4a;cursor:pointer}
+  .act-op .ic{font-size:30px;line-height:1}
+  .act-op small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
+  .act-fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+  .act-fotos .f{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e2e8f0}
+  .act-fotos .f img{width:100%;height:100%;object-fit:cover;display:block}
+  .act-fotos .f button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:28px;padding:0}
+  .act-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .act-btns .btn{margin-top:0}
+  .act-item{border-top:1px dashed var(--line);padding:10px 0}
+  .act-item:first-of-type{border-top:0}
+  .act-item .t{font-weight:700}
+  .act-item .d{font-size:14px;margin:4px 0}
+  .act-cnt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .act-cnt span{background:#ccfbf1;color:#134e4a;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}
+  .act-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  .act-thumbs img,.act-thumbs .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#e2e8f0;display:grid;place-items:center;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -240,7 +267,6 @@
     <div>
       <h1 id="titulo">Checks</h1>
       <div class="sub" id="subtitulo">Cargando…</div>
-      <span class="pill hidden" id="indModo">📴 Modo sin señal</span>
     </div>
     <button class="link hidden" id="btnCambiar" onclick="cambiarImplant()">Cambiar</button>
   </div>
@@ -307,15 +333,6 @@
   </div>
 
   <section id="pCheck" class="hidden">
-    <!-- Modo sin señal: en zonas sin cobertura no intenta enviar (no se traba) y guarda todo en el celular -->
-    <div class="card modo" id="cardModo">
-      <div>
-        <b>📴 Modo sin señal</b>
-        <div class="nota" id="txtModo">Actívalo en zonas sin cobertura: todo se guarda en el celular sin intentar enviar.</div>
-      </div>
-      <input type="checkbox" class="switch" id="chkModo" aria-label="Modo sin señal" onchange="cambiarModo(this.checked)">
-    </div>
-
     <!-- El celular da ubicación APROXIMADA (±1–3 km): todas las tiendas saldrían en el mismo punto -->
     <div class="card hidden" id="avisoAprox" style="background:#fff7ed;border:2px solid #f59e0b;color:#7c2d12">
       <b>📍 Tu celular está dando una ubicación aproximada (±<span id="txtAprox">2000</span> m).</b>
@@ -418,6 +435,11 @@
         <input type="checkbox" id="chkPrev" onchange="prevMarcada(this)">
         <span id="txtPrev">📷 Foto de fin de ruta preventa</span>
       </label>
+      <!-- v52: actividades adicionales (después de la foto de fin de ruta preventa) -->
+      <div id="cajaAct" class="hidden" style="margin:8px 0 4px">
+        <button class="btn" id="btnAct" style="background:#0f766e" onclick="abrirActividades()">➕ Actividad adicional</button>
+        <div class="nota" id="notaAct">Captura de precios, merma o producto dañado en cadenas y supermercados.</div>
+      </div>
       <div class="paso">2 · Fin de ruta</div>
       <div class="activo fin hidden" id="finRutaHecho">Fin de ruta a las <b id="horaFinRuta"></b></div>
       <button class="btn fin" id="btnFinRuta" onclick="iniciarCheck('FIN_RUTA')">📷 Fin de ruta</button>
@@ -532,6 +554,20 @@
     <button class="btn sec" onclick="mostrar('modalAsis', false)">Cerrar</button>
   </div>
 </div>
+<!-- Actividades adicionales (implant) -->
+<div id="modalAct" class="hidden">
+  <div class="top"><h2 id="actTitulo">➕ Actividades adicionales</h2><div class="sub" id="actSub"></div></div>
+  <div class="cuerpo" id="actCuerpo"></div>
+  <div class="pie" id="actPie"></div>
+</div>
+<!-- Actividades adicionales (supervisión) -->
+<div id="modalSupAct" class="hidden">
+  <div class="top"><h2>📎 Actividades adicionales</h2><div class="sub" id="supActSub"></div></div>
+  <div class="cuerpo" id="supActCuerpo"></div>
+  <div class="pie"><button class="btn sec" onclick="cerrarModal('modalSupAct')">Cerrar</button></div>
+</div>
+<input type="file" id="actCam" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="actGal" accept="image/*" multiple class="hidden">
 <input type="file" id="camara" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="galeria" accept="image/*" class="hidden"><!-- foto de la galería (solo incidencia) -->
 <!-- Incidencia o retardo: motivo + foto (cámara o galería) -->
@@ -604,10 +640,11 @@
   })();
 
   const EN_APPS_SCRIPT = !!(window.google && google.script && google.script.run);
-  // Modo sin señal (lo prende el implant): no se intenta nada con el servidor, salvo entrar con usuario y PIN
-  const modoSinSenal = () => { try{ return localStorage.getItem('modo_sin_senal') === '1'; }catch(e){ return false; } };
+  // v52: ya no existe el botón "Modo sin señal" (se quita lo que haya quedado prendido en el celular).
+  // Sin red se guarda al instante; con señal débil se espera máximo ESPERA_ENVIO_MS y se guarda para después.
+  try{ localStorage.removeItem('modo_sin_senal'); }catch(e){}
+  const ESPERA_ENVIO_MS = 5000;
   function srv(fn, ...args){
-    if (modoSinSenal() && fn !== 'login') return Promise.reject(new Error('Modo sin señal activado: sin conexión'));
     if (EN_APPS_SCRIPT){
       return new Promise((res, rej) =>
         google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
@@ -635,7 +672,7 @@
     const t = $('toast');
     t.textContent = msg;
     // verde = enviado · naranja = guardado en el celular (sin señal) · rojo = error
-    t.style.background = tipo === 'error' ? 'var(--bad)' : tipo === 'pendiente' ? '#b45309' : 'var(--ok)';
+    t.style.background = tipo === 'error' ? 'var(--bad)' : tipo === 'pendiente' ? '#b45309' : tipo === 'info' ? '#334155' : 'var(--ok)';
     t.style.display = 'block';
     clearTimeout(aviso._t);
     aviso._t = setTimeout(() => t.style.display = 'none', tipo === 'error' ? 5000 : 2500);
@@ -670,7 +707,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 51;
+  const VERSION_APP = 52;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -832,7 +869,10 @@
       else refrescarHoy(n);                            // …y se actualiza con el servidor en segundo plano
     } else {
       cargando(true, 'Cargando tus registros…');
-      try{ hoy = await conTiempo(srv('getHoy', n, token()), 15000); pintar(); }
+      try{
+        if (!navigator.onLine) throw new Error('sin conexión');
+        hoy = await conTiempo(srv('getHoy', n, token()), 8000); pintar();
+      }
       catch(e){
         if (esErrorSesion(e)){ cargando(false); pedirLogin(errMsg(e)); return; }
         aviso(esErrorDeRed(e) ? '📶 Sin señal: intenta de nuevo cuando tengas señal' : errMsg(e), 'error');
@@ -971,7 +1011,7 @@
         () => aplicarLocal('RUTA', { ruta, cp }));
       recordar('ruta', ruta);
       pintar();
-      aviso(r.enviado ? '✓ Ruta y código postal guardados' : '📶 Guardado en el celular; se enviará al volver la señal',
+      aviso(r.enviado ? '✓ Ruta y código postal guardados' : '📶 Guardado en el celular; se enviará solo',
         r.enviado ? '' : 'pendiente');
     }catch(e){ aviso(errMsg(e), 'error'); }
   }
@@ -993,6 +1033,10 @@
     $('btnFinRuta').disabled = !iniciada;
     mostrar('notaFinRuta', ruta && !fin);
     $('btnFinalizar').disabled = !fin && !iniciada; // el resumen se puede ver antes; confirmar pide el fin de ruta
+    // Actividades adicionales: después de la foto de fin de ruta preventa y antes de finalizar el día
+    mostrar('cajaAct', prev && !fin && iniciada);
+    const na = Number(hoy.actividades) || 0;
+    $('btnAct').textContent = na ? `➕ Actividad adicional (${na} ${na === 1 ? 'registrada' : 'registradas'})` : '➕ Actividad adicional';
   }
   function prevMarcada(chk){
     chk.checked = false; // se marca sola cuando la foto quede guardada
@@ -1021,7 +1065,7 @@
         () => aplicarLocal('COACHING_J', { hara }));
       pintar();
       aviso(r.enviado ? (hara ? '✓ Coaching: Sí' : '✓ Coaching: No')
-        : '📶 Guardado en el celular; se enviará al volver la señal', r.enviado ? '' : 'pendiente');
+        : '📶 Guardado en el celular; se enviará solo', r.enviado ? '' : 'pendiente');
       if (hara && !hoy.coachJHora){
         await preguntar('📷 No olvides subir tu evidencia de coaching.\n\nCuando la tengas, marca la casilla "Anexa evidencia de coaching".', 'Entendido', false, null);
       }
@@ -1460,7 +1504,7 @@
       resumen = (r.enviado && r.resp && r.resp.visitas) ? r.resp : resumenLocal();
       pintar();
       pintarResumen();
-      aviso(r.enviado ? '✓ Día finalizado. ¡Buen trabajo!' : '📶 Guardado en el celular; se enviará al volver la señal', r.enviado ? '' : 'pendiente');
+      aviso(r.enviado ? '✓ Día finalizado. ¡Buen trabajo!' : '📶 Guardado en el celular; se enviará solo', r.enviado ? '' : 'pendiente');
     }catch(e){ aviso(errMsg(e), 'error'); }
     cargando(false);
   }
@@ -1755,7 +1799,13 @@
       // Inicio y fin de jornada sí exigen la ubicación.
       const enTienda = ['ENTRADA', 'SALIDA', 'COMIDA_INI', 'COMIDA_FIN', 'FIN_PREV'].includes(check.accion);
       let pos = null;
-      try { pos = await ubicacionPendiente; }
+      try {
+        // En tienda no se hace esperar: máximo GPS_TIENDA_MS. Si no llega, se registra igual y el celular
+        // sigue buscando la ubicación por detrás (gpsTardio) hasta 2 minutos.
+        pos = enTienda
+          ? await Promise.race([ubicacionPendiente, new Promise((_, rej) => setTimeout(() => rej(new Error('gps lento')), GPS_TIENDA_MS))])
+          : await ubicacionPendiente;
+      }
       catch(e){
         if (!enTienda) pos = await pedirUbicacion(); // segundo intento
       }
@@ -1780,7 +1830,7 @@
         : { implant, lat: null, lng: null, acc: null, sinGps: true, foto, palabra: check.palabra || '' };
 
       // Todo pasa por la fila de envíos: con señal se manda al instante; sin señal se guarda
-      const sinSenal = '📶 Guardado en el celular; se enviará al volver la señal';
+      const sinSenal = '📶 Guardado en el celular; se enviará solo';
       if (check.accion === 'INICIO'){
         const r = await operar('iniciarJornada',
           Object.assign(base, { cedis: check.cedis, incidencia: !!check.incidencia, fotoIncidencia: check.fotoIncidencia || '',
@@ -1805,12 +1855,15 @@
         pintar();
         aviso(r.enviado ? `✓ Fin de ruta registrado (${seg()} s). Puedes seguir registrando tiendas.` : sinSenal, r.enviado ? '' : 'pendiente');
       } else {
-        const r = await operar('registrar', Object.assign(base, { accion: check.accion, tienda: check.tienda, datos: check.datos,
-            grad1: check.grad1, grad2: check.grad2 }),
+        const pl = Object.assign(base, { accion: check.accion, tienda: check.tienda, datos: check.datos,
+            grad1: check.grad1, grad2: check.grad2 });
+        const r = await operar('registrar', pl,
           NOMBRES[check.accion] + (check.tienda ? ' · ' + check.tienda : ''),
           () => aplicarLocal(check.accion, { tienda: check.tienda }));
         if (check.accion === 'ENTRADA') limpiarFormulario();
         pintar();
+        // Sin GPS en tienda: se sigue buscando en silencio y, si llega, se completa el registro
+        if (!pos && ['ENTRADA', 'SALIDA'].includes(check.accion)) gpsTardioBuscar({ implant, ref: pl.opId, accion: check.accion, tienda: check.tienda, t0 });
         // Se muestra cuánto tardó, para detectar si algo va lento
         const nota = !pos ? ' · ⚠️ sin GPS' : pos.accuracy > APROX_M ? ' · ⚠️ ubicación aproximada' : '';
         aviso(r.enviado ? `✓ ${NOMBRES[check.accion]} registrada${nota} (${seg()} s)` : sinSenal + nota, r.enviado && pos ? '' : 'pendiente');
@@ -1860,7 +1913,8 @@
   }
 
   /** Guarda el registro en la fila, actualiza la pantalla y trata de enviarlo. */
-  async function operar(fn, payload, etiqueta, aplicar){
+  // Pone un registro en la fila de envíos (sin enviarlo todavía)
+  function encolar(fn, payload, etiqueta){
     if (datos.conPin && !sesionValida(implant)){
       pedirLogin('Tu sesión de ayer terminó. Entra otra vez con tu usuario y PIN.');
       throw new Error('Entra con tu usuario y PIN para seguir registrando.');
@@ -1871,12 +1925,25 @@
     const cola = leerCola();
     cola.push({ fn, payload, etiqueta, creado: payload.tCliente });
     if (!guardarCola(cola)) throw new Error('La memoria del celular está llena. Libera espacio e intenta de nuevo.');
+  }
+  async function operar(fn, payload, etiqueta, aplicar, extra){
+    encolar(fn, payload, etiqueta);
+    // extra: más registros que van justo detrás (p. ej. las fotos 2, 3… de una actividad)
+    (extra || []).forEach(x => encolar(x.fn, x.payload, x.etiqueta));
     if (aplicar) aplicar();
     pintarPendientes();
-    const resp = await procesarCola();
+    // Sin red: se queda guardado al instante (se envía solo al volver la señal).
+    // Con red: se espera máximo ESPERA_ENVIO_MS; si la señal es débil el envío sigue por detrás y la app no se traba.
+    let resp = null;
+    if (navigator.onLine){
+      const LENTO = {};
+      resp = await Promise.race([procesarCola(), new Promise(r => setTimeout(() => r(LENTO), ESPERA_ENVIO_MS))]);
+      if (resp === LENTO) resp = null;
+    }
     // Si al enviar se venció la sesión, ya se mostró la pantalla del PIN; el registro queda guardado
     if (!implant) throw new Error('Tu registro quedó guardado en el celular. Entra con tu usuario y PIN y se enviará solo.');
-    const mio = leerCola().find(x => x.payload.opId === payload.opId);
+    const ids = [payload.opId].concat((extra || []).map(x => x.payload.opId));
+    const mio = leerCola().find(x => ids.includes(x.payload.opId));
     if (mio && mio.error) throw new Error(mio.error + ' (quedó guardado en el celular; revisa el aviso de arriba)');
     const enviado = !mio;
     return { enviado, resp: enviado ? resp : null };
@@ -1955,7 +2022,6 @@
   let sup = { dia: null, det: null, fotos: {} };
   function entrarSupervisor(n){
     implant = n;
-    if (modoSinSenal()){ guardarLocal('modo_sin_senal', null); pintarModo(); } // la supervisión necesita señal
     mostrar('pImplant', false); mostrar('pCheck', false); mostrar('pSup', true);
     $('btnCambiar').textContent = 'Salir'; mostrar('btnCambiar', true);
     $('titulo').textContent = 'Supervisión';
@@ -1994,6 +2060,7 @@
     const tiendas = p.reduce((s, x) => s + x.tiendas, 0), ventas = p.reduce((s, x) => s + x.ventas, 0);
     const monto = p.reduce((s, x) => s + x.monto, 0);
     const ger = sup.dia.alcance === 'GERENTE';
+    const totAct = p.reduce((s, x) => s + (x.act ? x.act.total : 0), 0); // actividades adicionales del día
     if (!p.length){
       $('supLista').innerHTML = ger
         ? `<div class="card"><div class="vacio">Nadie tiene supervisor asignado.<br>
@@ -2007,7 +2074,7 @@
         <div class="cifra"><b>${ini}/${p.length}</b><span>Iniciaron</span></div>
         <div class="cifra"><b>${tiendas}</b><span>Tiendas</span></div>
         <div class="cifra"><b>${ventas}</b><span>Ventas · ${pesos(monto)}</span></div>
-      </div>` +
+      </div>` + (totAct ? `<button class="btn" style="background:#0f766e;margin:0 0 12px" onclick="abrirSupAct()">📎 Actividades adicionales (${totAct})</button>` : '') +
       p.map((x, i) => `<div class="card sup-p ${x.inicio ? '' : 'sin'}" onclick="supElegir(sup.dia.personal[${i}].implant)">
         <div class="top"><div class="nom">${esc(x.implant)}</div>
           ${x.inicio ? `<span class="tag ${x.incidencia === 'Sí' ? 't-no' : 't-ok'}">Entrada ${esc(x.inicio)}${x.incidencia === 'Sí' ? ' ⚠️' : ''}</span>` : '<span class="tag t-gris">Sin jornada</span>'}</div>
@@ -2019,6 +2086,7 @@
           ${x.sinGps ? `<span>📍 ${x.sinGps} sin GPS</span>` : ''}
           ${x.aprox ? `<span>📍 ${x.aprox} con ubicación aproximada</span>` : ''}
           <span>🛒 ${x.ventas} ${x.ventas === 1 ? 'venta' : 'ventas'} · ${pesos(x.monto)}${x.cajas ? ' · ' + cajasTxt(x.cajas) : ''}</span>
+          ${x.act ? `<span>📎 ${x.act.total} ${x.act.total === 1 ? 'actividad adicional' : 'actividades adicionales'}</span>` : ''}
         </div>` : ''}
       </div>`).join('');
   }
@@ -2410,38 +2478,10 @@
     cargando(false);
   }
 
-  /* -------- Modo sin señal -------- */
-  function pintarModo(){
-    const on = modoSinSenal();
-    $('chkModo').checked = on;
-    $('cardModo').classList.toggle('on', on);
-    mostrar('indModo', on);
-    $('txtModo').textContent = on
-      ? 'Activado: todo se guarda en el celular. Desactívalo cuando tengas señal para enviar lo pendiente.'
-      : 'Actívalo en zonas sin cobertura: todo se guarda en el celular sin intentar enviar.';
-  }
-  async function cambiarModo(on){
-    guardarLocal('modo_sin_senal', on ? '1' : null);
-    pintarModo();
-    pintarPendientes();
-    if (on){ aviso('📴 Modo sin señal activado: tus registros se guardan en el celular', 'pendiente'); return; }
-    // Al apagarlo: se envía lo pendiente y se actualiza la pantalla con el servidor
-    if (leerCola().length) await enviarAhora();
-    else aviso('📶 Modo sin señal desactivado');
-    actualizarDatos();
-    if (implant && !leerCola().some(x => norm(x.payload.implant) === norm(implant))){
-      try{ hoy = await conTiempo(srv('getHoy', implant, token()), 15000); pintar(); }catch(e){}
-    }
-  }
-
   // Botón "Enviar ahora": muestra que está trabajando y cuántos se mandaron
   async function enviarAhora(){
     const btn = $('btnEnviarAhora');
     if (btn.disabled) return;
-    if (modoSinSenal()){
-      if (!(await preguntar('Estás en modo sin señal. ¿Lo desactivo y envío lo pendiente?', 'Sí, enviar', false, 'Seguir sin señal'))) return;
-      guardarLocal('modo_sin_senal', null); pintarModo();
-    }
     const antes = leerCola().length;
     btn.disabled = true;
     btn.textContent = '⏳ Enviando…';
@@ -2468,8 +2508,7 @@
       ? `⚠️ <b>No se pudo guardar:</b> ${esc(fallo.etiqueta || '')}${de(fallo)}<br>${esc(fallo.error)}` +
         (cola.length > 1 ? `<br><span class="nota">Hay ${cola.length - 1} más en el celular.</span>` : '')
       : `📶 <b>${cola.length} ${cola.length === 1 ? 'registro guardado' : 'registros guardados'} en el celular.</b><br>` +
-        (modoSinSenal() ? 'Se enviarán cuando desactives el modo sin señal. No borres los datos de la app.'
-                        : 'Se enviarán solos cuando vuelva la señal. No borres los datos de la app.');
+        'Se enviarán solos cuando vuelva la señal. No borres los datos de la app.';
     if (!$('btnEnviarAhora').disabled) $('btnEnviarAhora').textContent = fallo ? 'Reintentar' : 'Enviar ahora';
     mostrar('btnDescartar', !!fallo);
   }
@@ -2568,6 +2607,35 @@
       navigator.geolocation.getCurrentPosition(
         p => { ultimaPos = { coords: p.coords, t: Date.now() }; revisarPrecision(p.coords.accuracy); res(p.coords); }, rej, opciones));
   }
+  /* -------- GPS tardío (v52) --------
+     Una tienda registrada sin ubicación: durante GPS_TARDIO_MS se sigue pidiendo el GPS sin avisar nada.
+     El GPS funciona aunque no haya señal celular (solo tarda más). Si se consigue, se manda "gpsTardio"
+     por la misma fila de envíos (sin señal, viaja junto con el registro) y el servidor completa la fila. */
+  const GPS_TIENDA_MS = 8000;
+  const GPS_TARDIO_MS = 120000;
+  async function gpsTardioBuscar(x){
+    if (!navigator.geolocation || !x.ref) return;
+    const fin = x.t0 + GPS_TARDIO_MS;
+    let mejor = null;
+    while (Date.now() < fin){
+      try{
+        const c = await intento({ enableHighAccuracy: true, maximumAge: 0, timeout: Math.max(3000, Math.min(20000, fin - Date.now())) });
+        if (!mejor || c.accuracy < mejor.accuracy) mejor = c;
+        if (c.accuracy <= 100) break;                      // buena: no hace falta esperar más
+      }catch(e){
+        if (e && e.code === 1) return;                     // sin permiso: no hay nada que hacer
+        await new Promise(r => setTimeout(r, 4000));
+      }
+      if (mejor && mejor.accuracy <= APROX_M && Date.now() - x.t0 > 30000) break; // pasable y ya pasó medio minuto
+    }
+    if (!mejor) return;
+    try{
+      await operar('gpsTardio', { implant: x.implant || implant, ref: x.ref, accion: x.accion, tienda: x.tienda,
+        lat: mejor.latitude, lng: mejor.longitude, acc: mejor.accuracy, seg: Math.round((Date.now() - x.t0) / 1000) },
+        'Ubicación · ' + (x.tienda || ''));
+    }catch(e){ /* queda en la fila; nunca interrumpe al implant */ }
+  }
+
   // Ubicación aproximada (Android da ±1–3 km cuando Chrome no tiene "ubicación precisa"): se avisa en pantalla
   const APROX_M = 1000;
   function revisarPrecision(acc){
@@ -2677,6 +2745,202 @@
     });
   }
 
+  /* ======================= ACTIVIDADES ADICIONALES (v52) =======================
+     Después de la foto de fin de ruta preventa: captura de precios, merma o producto dañado.
+     Cada evidencia = cadena + formato + fotos (cámara o galería) + descripción. Va a la hoja ACTIVIDADES
+     con el ID de la jornada. La 1.ª foto viaja con la evidencia y las demás una por una (mejor con señal débil). */
+  const TIPOS_ACT = {
+    PRECIOS: { ic: '💲', txt: 'Captura de precios', ayuda: 'Precios en anaquel o exhibición', ej: 'Ej.: Tequila 750 ml a $289, Ron 1 L a $199 en anaquel principal' },
+    MERMA:   { ic: '📉', txt: 'Evidencia de merma', ayuda: 'Producto caducado, roto o faltante', ej: 'Ej.: 6 botellas rotas en bodega, lote 2311' },
+    DANADO:  { ic: '📦', txt: 'Evidencia de producto dañado', ayuda: 'Devoluciones o producto dañado', ej: 'Ej.: 2 cajas con etiqueta dañada para devolución' }
+  };
+  const MAX_FOTOS_ACT = 10;
+  let act = { tipo: null, fotos: [] };
+  const abrirModal = id => mostrar(id, true);
+  const cerrarModal = id => mostrar(id, false);
+
+  function abrirActividades(){
+    act = { tipo: null, fotos: [] };
+    actMenu();
+    abrirModal('modalAct');
+  }
+  function actMenu(){
+    act = { tipo: null, fotos: [] };
+    $('actTitulo').textContent = '➕ Actividades adicionales';
+    $('actSub').textContent = implant + ' · ' + hoyTexto();
+    const na = Number(hoy.actividades) || 0;
+    $('actCuerpo').innerHTML = `<div class="nota" style="margin:0 2px 10px">¿Qué vas a hacer?</div>
+      <div class="act-menu">${Object.keys(TIPOS_ACT).map(k => { const t = TIPOS_ACT[k];
+        return `<button class="act-op" onclick="actElegir('${k}')"><span class="ic">${t.ic}</span><span>${esc(t.txt)}<small>${esc(t.ayuda)}</small></span></button>`; }).join('')}</div>
+      ${na ? `<div class="card" style="margin-top:14px;background:#f0fdfa">✅ Hoy llevas <b>${na}</b> ${na === 1 ? 'evidencia registrada' : 'evidencias registradas'}.</div>` : ''}
+      <div class="nota" style="margin-top:12px">Puedes agregar las evidencias que necesites. No entran en el resumen de "Finaliza tu día"; tu supervisor las ve aparte.</div>`;
+    $('actPie').innerHTML = `<button class="btn sec" onclick="cerrarModal('modalAct')">← Regresar a la pantalla principal</button>`;
+  }
+  function actElegir(k){
+    act = { tipo: k, fotos: [] };
+    const t = TIPOS_ACT[k];
+    $('actTitulo').textContent = t.ic + ' ' + t.txt;
+    let u = {};
+    try{ u = JSON.parse(leerLocal('act_lugar') || '{}'); }catch(e){}
+    $('actCuerpo').innerHTML = `<div class="card">
+      <label for="actCadena">Cadena</label>
+      <input id="actCadena" type="text" maxlength="100" autocomplete="off" placeholder="Ej.: Walmart, Soriana, Chedraui" value="${esc(u.cadena || '')}">
+      <label for="actFormato">Formato <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+      <input id="actFormato" type="text" maxlength="100" autocomplete="off" placeholder="Ej.: Bodega Aurrera, Supercenter, Express" value="${esc(u.formato || '')}">
+      <label>Fotos</label>
+      <div class="act-fotos" id="actFotos"></div>
+      <div class="act-btns">
+        <button class="btn" id="btnActCam" onclick="actFoto(false)">📷 Cámara</button>
+        <button class="btn sec" id="btnActGal" onclick="actFoto(true)">🖼️ Galería</button>
+      </div>
+      <div class="nota" id="actNotaFotos"></div>
+      <label for="actDesc">Descripción</label>
+      <textarea id="actDesc" maxlength="500" placeholder="${esc(t.ej)}"></textarea>
+    </div>`;
+    $('actPie').innerHTML = `<button class="btn ok" onclick="actGuardar()">✔ Guardar evidencia</button>
+      <button class="btn sec" onclick="actCancelar()">Cancelar</button>`;
+    actPintarFotos();
+  }
+  function actPintarFotos(){
+    const n = act.fotos.length;
+    $('actFotos').innerHTML = act.fotos.map((b, i) =>
+      `<div class="f"><img src="data:image/jpeg;base64,${b}" alt="Foto ${i + 1}" onclick="verFoto(this.src)"><button aria-label="Quitar foto" onclick="actQuitar(${i})">✕</button></div>`).join('');
+    $('actNotaFotos').textContent = n ? `${n} de ${MAX_FOTOS_ACT} fotos` : 'Agrega al menos una foto (puedes poner hasta ' + MAX_FOTOS_ACT + ').';
+    $('btnActCam').disabled = $('btnActGal').disabled = n >= MAX_FOTOS_ACT;
+  }
+  function actQuitar(i){ act.fotos.splice(i, 1); actPintarFotos(); }
+  function actFoto(galeria){
+    if (act.fotos.length >= MAX_FOTOS_ACT){ aviso(`Máximo ${MAX_FOTOS_ACT} fotos por evidencia`, 'error'); return; }
+    const inp = $(galeria ? 'actGal' : 'actCam');
+    inp.value = '';
+    inp.click();
+  }
+  async function actArchivos(e){
+    const files = [...(e.target.files || [])];
+    e.target.value = '';
+    if (!files.length || !act.tipo) return;
+    const libre = MAX_FOTOS_ACT - act.fotos.length;
+    if (files.length > libre) aviso(`Solo caben ${libre} fotos más (máximo ${MAX_FOTOS_ACT})`, 'error');
+    cargando(true, 'Preparando fotos…');
+    const cadena = ($('actCadena') && $('actCadena').value.trim()) || '';
+    for (const f of files.slice(0, libre)){
+      try{
+        const marca = `${implant} · ${TIPOS_ACT[act.tipo].txt}${cadena ? ' · ' + cadena : ''}\n` +
+                      new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
+        act.fotos.push(await procesarFoto(f, marca));
+      }catch(err){ aviso(errMsg(err), 'error'); }
+    }
+    cargando(false);
+    actPintarFotos();
+  }
+  $('actCam').addEventListener('change', actArchivos);
+  $('actGal').addEventListener('change', actArchivos);
+
+  async function actCancelar(){
+    const algo = act.fotos.length || ($('actDesc') && $('actDesc').value.trim());
+    if (algo && !(await preguntar('¿Descartar esta evidencia? Las fotos no se guardarán.', 'Sí, descartar', true, 'Seguir editando'))) return;
+    actMenu();
+  }
+
+  async function actGuardar(){
+    const cadena = $('actCadena').value.trim(), formato = $('actFormato').value.trim(), desc = $('actDesc').value.trim();
+    if (!cadena){ aviso('Escribe la cadena (ej.: Walmart)', 'error'); $('actCadena').focus(); return; }
+    if (!act.fotos.length){ aviso('Agrega al menos una foto', 'error'); return; }
+    if (desc.length < 3){ aviso('Escribe una descripción corta', 'error'); $('actDesc').focus(); return; }
+    guardarLocal('act_lugar', JSON.stringify({ cadena, formato }));
+    cargando(true, 'Guardando…');
+    // Ubicación si la hay al momento (no es obligatoria ni hace esperar)
+    let pos = null;
+    try{
+      pos = fresca(300, APROX_M) ? ultimaPos.coords
+        : await Promise.race([intento({ enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }),
+                              new Promise((_, rej) => setTimeout(() => rej(new Error('gps')), 5000))]);
+    }catch(e){ pos = null; }
+    const idAct = 'A-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+    const t = TIPOS_ACT[act.tipo], n = act.fotos.length;
+    const extra = act.fotos.slice(1).map((foto, i) => ({ fn: 'fotoActividad', payload: { implant, idAct, foto, n: i + 2 },
+      etiqueta: `${t.txt}: foto ${i + 2} de ${n}` }));
+    try{
+      const r = await operar('registrarActividad', { implant, idAct, tipo: act.tipo, cadena, formato, desc, foto: act.fotos[0], nFotos: n,
+          lat: pos ? pos.latitude : null, lng: pos ? pos.longitude : null, acc: pos ? pos.accuracy : null },
+        `${t.txt} · ${cadena}`, () => { hoy.actividades = (Number(hoy.actividades) || 0) + 1; guardarHoyLocal(); }, extra);
+      cargando(false);
+      pintar();
+      aviso(r.enviado ? `✓ Evidencia guardada (${n} ${n === 1 ? 'foto' : 'fotos'})` : '📶 Evidencia guardada en el celular; se enviará sola',
+        r.enviado ? '' : 'pendiente');
+      actMenu();
+    }catch(e){ cargando(false); aviso(errMsg(e), 'error'); }
+  }
+
+  /* -------- Supervisión: actividades adicionales del día -------- */
+  const icAct = tipo => /PRECIO/i.test(tipo) ? '💲' : /MERMA/i.test(tipo) ? '📉' : '📦';
+  async function abrirSupAct(){
+    cargando(true, 'Cargando actividades…');
+    let r;
+    try{ r = await conTiempo(srv('supActividades', implant, token(), sup.dia.fecha), 45000); }
+    catch(e){
+      cargando(false);
+      if (esErrorSesion(e)){ pedirLogin(errMsg(e)); return; }
+      aviso(esErrorDeRed(e) ? '📶 La supervisión necesita señal' : errMsg(e), 'error'); return;
+    }
+    cargando(false);
+    $('supActSub').textContent = fechaLarga(r.fecha) + ' · ' + r.lista.length + (r.lista.length === 1 ? ' evidencia' : ' evidencias');
+    const gente = {};
+    r.lista.forEach(x => (gente[x.implant] = gente[x.implant] || []).push(x));
+    const nombres = Object.keys(gente);
+    $('supActCuerpo').innerHTML = !nombres.length ? '<div class="card"><div class="vacio">Nadie de tu equipo registró actividades adicionales este día.</div></div>'
+      : nombres.map(n => {
+          const l = gente[n];
+          const c = k => l.filter(x => new RegExp(k, 'i').test(x.tipo)).length;
+          return `<div class="card"><div style="font-weight:800;font-size:17px">${esc(n)}</div>
+            <div class="act-cnt"><span>💲 Precios: ${c('PRECIO')}</span><span>📉 Merma: ${c('MERMA')}</span><span>📦 Dañado: ${c('DAÑADO|DANADO')}</span></div>
+            ${l.map(x => `<div class="act-item">
+              <div class="t">${icAct(x.tipo)} ${esc(x.tipo.charAt(0) + x.tipo.slice(1).toLowerCase())} · ${esc(x.hora)}</div>
+              <div class="nota">🏬 ${esc(x.cadena)}${x.formato ? ' · ' + esc(x.formato) : ''}${x.mapa ? ` · <a href="${esc(x.mapa)}" target="_blank">ver mapa</a>` : ''}</div>
+              <div class="d">${esc(x.desc)}</div>
+              <div class="act-thumbs">${x.fotos.map(id => `<div class="ph" id="ph_${esc(id)}">Cargando…</div>`).join('')}</div>
+            </div>`).join('')}
+          </div>`;
+        }).join('');
+    abrirModal('modalSupAct');
+    // Fotos una por una (no satura la señal)
+    for (const x of r.lista) for (const id of x.fotos){
+      if ($('modalSupAct').classList.contains('hidden')) return;
+      await supFotoCargar(id);
+    }
+  }
+
+  /* ======================= BOTÓN "ATRÁS" DEL TELÉFONO (v52) =======================
+     Atrás cierra la ventana abierta o regresa un paso. En la pantalla principal pide
+     "Presiona atrás otra vez para salir". */
+  let salirHasta = 0;
+  function atrasDentroDeLaApp(){
+    const abierta = id => !$(id).classList.contains('hidden');
+    if ($('cargando').style.display === 'grid') return true;          // trabajando: no se interrumpe
+    if (abierta('modalPregunta')) return true;                         // una pregunta se contesta con sus botones
+    if (abierta('visor')){ mostrar('visor', false); return true; }
+    if (abierta('modalGps')){ cerrarPruebaGps(); return true; }
+    if (abierta('modalIncid')){ cancelarIncid(); return true; }
+    if (abierta('modalPalabra')){ cancelarPalabra(); return true; }
+    if (abierta('modalVentas')){ cerrarVentas(); return true; }
+    if (abierta('modalAct')){ if (act.tipo) actCancelar(); else cerrarModal('modalAct'); return true; }
+    if (abierta('modalSupAct')){ cerrarModal('modalSupAct'); return true; }
+    if (abierta('modalAsis')){ if (asisSel) asisCerrarEditor(); else mostrar('modalAsis', false); return true; }
+    if (abierta('modalResumen')){ cerrarResumen(); return true; }
+    if (abierta('pSup') && abierta('supDet')){ supElegir(''); window.scrollTo(0, 0); return true; }
+    return false;
+  }
+  const armarAtras = () => { try{ history.pushState({ checks: 1 }, ''); }catch(e){} };
+  try{ history.replaceState({ checksBase: 1 }, ''); }catch(e){}
+  armarAtras();
+  window.addEventListener('popstate', () => {
+    if (atrasDentroDeLaApp()){ salirHasta = 0; armarAtras(); return; }
+    // Pantalla principal: el primer "atrás" solo avisa; el segundo (antes de 2.5 s) cierra la app
+    salirHasta = Date.now() + 2500;
+    aviso('Presiona atrás otra vez para salir', 'info');
+    setTimeout(() => { if (salirHasta && Date.now() >= salirHasta){ salirHasta = 0; armarAtras(); } }, 2600);
+  });
+
   /* -------- App instalable --------
      El "service worker" guarda la pantalla en el celular para que abra sin señal. */
   $('pieVersion').textContent = 'Checks · versión ' + VERSION_APP;
@@ -2684,7 +2948,7 @@
     const habiaVersion = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
       // Busca versión nueva al abrir, al regresar a la app y cada 30 min
-      const revisar = () => { if (navigator.onLine && !modoSinSenal()) reg.update().catch(() => {}); };
+      const revisar = () => { if (navigator.onLine) reg.update().catch(() => {}); };
       document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
       setInterval(revisar, 30 * 60 * 1000);
       revisar();
@@ -2720,7 +2984,6 @@
     mostrar('cardInstalar', false);
   }
 
-  pintarModo();
   iniciar();
 </script>
 </body>
