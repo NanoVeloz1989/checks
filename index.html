@@ -232,13 +232,58 @@
   .leyenda{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
   .hidden{display:none !important}
   /* Actividades adicionales (v52) */
-  #modalAct,#modalSupAct{position:fixed;inset:0;background:var(--bg);z-index:16;display:flex;flex-direction:column}
-  #modalAct .top,#modalSupAct .top{background:#0f766e;color:#fff;padding:14px 16px}
-  #modalAct .top h2,#modalSupAct .top h2{margin:0;font-size:18px}
-  #modalAct .top .sub,#modalSupAct .top .sub{font-size:13px;opacity:.9}
-  #modalAct .cuerpo,#modalSupAct .cuerpo{flex:1;overflow:auto;padding:12px 16px}
-  #modalAct .pie,#modalSupAct .pie{background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-  #modalAct .pie .btn,#modalSupAct .pie .btn{margin-top:8px}
+  #modalAct,#modalSupAct,#modalHist{position:fixed;inset:0;background:var(--bg);z-index:16;display:flex;flex-direction:column}
+  #modalAct .top,#modalSupAct .top,#modalHist .top{background:#0f766e;color:#fff;padding:14px 16px}
+  #modalAct .top h2,#modalSupAct .top h2,#modalHist .top h2{margin:0;font-size:18px}
+  #modalAct .top .sub,#modalSupAct .top .sub,#modalHist .top .sub{font-size:13px;opacity:.9}
+  #modalAct .cuerpo,#modalSupAct .cuerpo,#modalHist .cuerpo{flex:1;overflow:auto;padding:12px 16px}
+  #modalAct .pie,#modalSupAct .pie,#modalHist .pie{background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  #modalAct .pie .btn,#modalSupAct .pie .btn,#modalHist .pie .btn{margin-top:8px}
+  #modalHist .top{background:#1f6feb}
+  .hist-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .hchip{border:1.5px solid #bfd3fb;background:#fff;color:#1e3a8a;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
+  .hchip.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  .hist-fechas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .hist-fechas input{width:100%;min-width:0;box-sizing:border-box}
+  .hist-cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hist-cifras div{background:#f1f5fd;border-radius:12px;padding:10px 12px}
+  .hist-cifras b{display:block;font-size:22px;color:#0f172a}
+  .hist-cifras span{font-size:13px;color:var(--muted)}
+  .hist-met{margin-top:10px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .hist-t{margin:0 0 10px;font-size:17px}
+  .hist-barras{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;align-items:flex-end}
+  .hb{flex:0 0 38px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .hb .hv{font-size:10px;color:#334155;white-space:nowrap}
+  .hb-col{height:120px;width:22px;display:flex;align-items:flex-end;background:#eef2f9;border-radius:6px;overflow:hidden}
+  .hb-col div{width:100%;background:#1f6feb;border-radius:6px 6px 0 0}
+  .hb .hd{font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+  .hs{padding:7px 0;border-top:1px solid var(--line)}
+  .hs:first-of-type{border-top:0}
+  .hs-n{font-size:14px;font-weight:600}
+  .hs-n span{font-weight:400;color:var(--muted);font-size:12px}
+  .hs-b{height:12px;background:#eef2f9;border-radius:6px;margin:4px 0;overflow:hidden}
+  .hs-b div{height:100%;background:#1f6feb;border-radius:6px}
+  .hs-v{font-size:13px;color:#334155}
+  .hp{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+  .hp:first-of-type{border-top:0}
+  .hp b{display:block}
+  .hp span{font-size:13px;color:var(--muted)}
+  .hist-mapa{height:300px;border-radius:12px;overflow:hidden;margin-bottom:6px}
+  .hist-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .hist-tab th{text-align:left;color:var(--muted);font-weight:600;padding:4px 4px;border-bottom:1px solid var(--line)}
+  .hist-tab td{padding:6px 4px;border-bottom:1px solid #eef2f6}
+  .hdia{border-top:1px solid var(--line);padding:8px 0}
+  .hdia summary{cursor:pointer;font-size:14px}
+  .asis-res{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ar{border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700}
+  .ar.cA{background:#dcfce7;color:#166534}.ar.cR{background:#ffedd5;color:#9a3412}.ar.cD{background:#e2e8f0;color:#334155}
+  .ar.cF{background:#fee2e2;color:#991b1b}.ar.cL{background:#ede9fe;color:#5b21b6}.ar.cFL{background:#fef9c3;color:#854d0e}.ar.cO{background:#e0f2fe;color:#075985}
+  .asis-fechas{font-size:13px;color:#334155;margin-top:8px;line-height:1.5}
+  .asis-fechas b{color:#0f172a}
+  .cod{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:1px 5px;font-size:12px;font-weight:800;margin-right:4px}
+  .cod.cA{background:#dcfce7;color:#166534}.cod.cR{background:#ffedd5;color:#9a3412}.cod.cD{background:#e2e8f0;color:#334155}
+  .cod.cF{background:#fee2e2;color:#991b1b}.cod.cL{background:#ede9fe;color:#5b21b6}.cod.cFL{background:#fef9c3;color:#854d0e}.cod.cO{background:#e0f2fe;color:#075985}
+  .hv-r{display:grid;grid-template-columns:86px 1fr auto;gap:6px;font-size:13px;padding:5px 0 5px 10px;border-bottom:1px dashed #eef2f6}
   .act-menu{display:grid;gap:10px}
   .act-op{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid #99f6e4;
     background:#fff;font-size:17px;font-weight:600;color:#134e4a;cursor:pointer}
@@ -438,7 +483,7 @@
       <!-- v52: actividades adicionales (después de la foto de fin de ruta preventa) -->
       <div id="cajaAct" class="hidden" style="margin:8px 0 4px">
         <button class="btn" id="btnAct" style="background:#0f766e" onclick="abrirActividades()">➕ Actividad adicional</button>
-        <div class="nota" id="notaAct">Captura de precios, merma o producto dañado en cadenas y supermercados.</div>
+        <div class="nota" id="notaAct">Captura de precios, incentivos y regalos, o producto dañado en cadenas y supermercados.</div>
       </div>
       <div class="paso">2 · Fin de ruta</div>
       <div class="activo fin hidden" id="finRutaHecho">Fin de ruta a las <b id="horaFinRuta"></b></div>
@@ -453,6 +498,7 @@
     <div class="card">
       <h2>Mis registros de hoy</h2>
       <ul class="hist" id="historial"></ul>
+      <button class="btn sec" onclick="abrirHistorial()">📊 Ver mis registros anteriores</button>
     </div>
   </section>
 
@@ -466,6 +512,7 @@
       <select id="supPersona" onchange="supElegir(this.value)"><option value="">Todo el personal</option></select>
       <button class="btn sec" onclick="supCargar()">🔄 Actualizar</button>
       <button class="btn" onclick="abrirAsistencia()">📋 Asistencia de la quincena</button>
+      <button class="btn" style="background:#0f766e" onclick="abrirHistorial()">📊 Historial y ventas</button>
     </div>
     <div id="supLista"></div>
     <div id="supDet" class="hidden"></div>
@@ -553,6 +600,28 @@
     <button class="btn" id="btnAsisExcel" onclick="asisDescargar()" disabled>⬇️ Descargar Excel</button>
     <button class="btn sec" onclick="mostrar('modalAsis', false)">Cerrar</button>
   </div>
+</div>
+<!-- Historial (implant y supervisión) -->
+<div id="modalHist" class="hidden">
+  <div class="top"><h2>📊 Historial</h2><div class="sub" id="histSub"></div></div>
+  <div class="cuerpo">
+    <div class="card">
+      <div class="hist-chips" id="histChips">
+        <button class="hchip" data-r="q" onclick="histRango('q')">Esta quincena</button>
+        <button class="hchip" data-r="qa" onclick="histRango('qa')">Quincena anterior</button>
+        <button class="hchip" data-r="m" onclick="histRango('m')">Este mes</button>
+        <button class="hchip" data-r="ma" onclick="histRango('ma')">Mes anterior</button>
+      </div>
+      <div class="hist-fechas">
+        <div><label for="histDesde">Desde</label><input id="histDesde" type="date"></div>
+        <div><label for="histHasta">Hasta</label><input id="histHasta" type="date"></div>
+      </div>
+      <div id="histCajaPersona" class="hidden"><label for="histPersona">Personal</label><select id="histPersona" onchange="histCargar()"><option value="">Todo mi equipo</option></select></div>
+      <button class="btn" onclick="document.querySelectorAll('#histChips .hchip').forEach(b=>b.classList.remove('on'));histCargar()">Ver</button>
+    </div>
+    <div id="histCuerpo"></div>
+  </div>
+  <div class="pie"><button class="btn sec" onclick="cerrarModal('modalHist')">Cerrar</button></div>
 </div>
 <!-- Actividades adicionales (implant) -->
 <div id="modalAct" class="hidden">
@@ -707,7 +776,7 @@
   }
 
   // Versión de esta pantalla (debe coincidir con VERSION_APP en Codigo.gs)
-  const VERSION_APP = 52;
+  const VERSION_APP = 55;
   let datosFrescos = false; // true cuando "datos" acaba de llegar del servidor (no de lo guardado)
   function revisarVersion(){
     mostrar('avisoVersion', Number(datos.version || 0) > VERSION_APP);
@@ -2746,12 +2815,12 @@
   }
 
   /* ======================= ACTIVIDADES ADICIONALES (v52) =======================
-     Después de la foto de fin de ruta preventa: captura de precios, merma o producto dañado.
+     Después de la foto de fin de ruta preventa: captura de precios, incentivos y regalos, o producto dañado.
      Cada evidencia = cadena + formato + fotos (cámara o galería) + descripción. Va a la hoja ACTIVIDADES
      con el ID de la jornada. La 1.ª foto viaja con la evidencia y las demás una por una (mejor con señal débil). */
   const TIPOS_ACT = {
     PRECIOS: { ic: '💲', txt: 'Captura de precios', ayuda: 'Precios en anaquel o exhibición', ej: 'Ej.: Tequila 750 ml a $289, Ron 1 L a $199 en anaquel principal' },
-    MERMA:   { ic: '📉', txt: 'Evidencia de merma', ayuda: 'Producto caducado, roto o faltante', ej: 'Ej.: 6 botellas rotas en bodega, lote 2311' },
+    INCENTIVOS: { ic: '🎁', txt: 'Incentivos y regalos', ayuda: 'Incentivos o regalos entregados a clientes', ej: 'Ej.: 2 playeras y 1 hielera entregadas al encargado' },
     DANADO:  { ic: '📦', txt: 'Evidencia de producto dañado', ayuda: 'Devoluciones o producto dañado', ej: 'Ej.: 2 cajas con etiqueta dañada para devolución' }
   };
   const MAX_FOTOS_ACT = 10;
@@ -2873,7 +2942,7 @@
   }
 
   /* -------- Supervisión: actividades adicionales del día -------- */
-  const icAct = tipo => /PRECIO/i.test(tipo) ? '💲' : /MERMA/i.test(tipo) ? '📉' : '📦';
+  const icAct = tipo => /PRECIO/i.test(tipo) ? '💲' : /INCENTIVO/i.test(tipo) ? '🎁' : /MERMA/i.test(tipo) ? '📉' : '📦';
   async function abrirSupAct(){
     cargando(true, 'Cargando actividades…');
     let r;
@@ -2893,7 +2962,7 @@
           const l = gente[n];
           const c = k => l.filter(x => new RegExp(k, 'i').test(x.tipo)).length;
           return `<div class="card"><div style="font-weight:800;font-size:17px">${esc(n)}</div>
-            <div class="act-cnt"><span>💲 Precios: ${c('PRECIO')}</span><span>📉 Merma: ${c('MERMA')}</span><span>📦 Dañado: ${c('DAÑADO|DANADO')}</span></div>
+            <div class="act-cnt"><span>💲 Precios: ${c('PRECIO')}</span><span>🎁 Incentivos y regalos: ${c('INCENTIVO')}</span><span>📦 Dañado: ${c('DAÑADO|DANADO')}</span></div>
             ${l.map(x => `<div class="act-item">
               <div class="t">${icAct(x.tipo)} ${esc(x.tipo.charAt(0) + x.tipo.slice(1).toLowerCase())} · ${esc(x.hora)}</div>
               <div class="nota">🏬 ${esc(x.cadena)}${x.formato ? ' · ' + esc(x.formato) : ''}${x.mapa ? ` · <a href="${esc(x.mapa)}" target="_blank">ver mapa</a>` : ''}</div>
@@ -2908,6 +2977,192 @@
       if ($('modalSupAct').classList.contains('hidden')) return;
       await supFotoCargar(id);
     }
+  }
+
+  /* ======================= HISTORIAL (v54) =======================
+     Registros anteriores por rango de fechas: resumen, avance día por día, ventas por producto,
+     punteos en el mapa y tiendas. Implant: lo suyo. Supervisor: su equipo o una persona. */
+  let hist = { r: null, metrica: 'monto', todosSku: false, mapa: null };
+  const pesosH = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const pzH = n => Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 }) + ' pz';
+  const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const diaSemana = f => { const [a, m, d] = f.split('-').map(Number); return DIAS_CORTOS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]; };
+  const finDeMes = (a, m) => new Date(Date.UTC(a, m, 0)).getUTCDate();   // m = 1..12
+  const f2 = n => String(n).padStart(2, '0');
+
+  function histRango(tipo){
+    const hoyF = fechaHoy(), [a, m, d] = hoyF.split('-').map(Number);
+    let des, has;
+    const mesAnt = m === 1 ? [a - 1, 12] : [a, m - 1];
+    if (tipo === 'q'){ des = `${a}-${f2(m)}-${d <= 15 ? '01' : '16'}`; has = d <= 15 ? `${a}-${f2(m)}-15` : `${a}-${f2(m)}-${finDeMes(a, m)}`; }
+    if (tipo === 'qa'){
+      if (d <= 15){ des = `${mesAnt[0]}-${f2(mesAnt[1])}-16`; has = `${mesAnt[0]}-${f2(mesAnt[1])}-${finDeMes(mesAnt[0], mesAnt[1])}`; }
+      else { des = `${a}-${f2(m)}-01`; has = `${a}-${f2(m)}-15`; }
+    }
+    if (tipo === 'm'){ des = `${a}-${f2(m)}-01`; has = `${a}-${f2(m)}-${finDeMes(a, m)}`; }
+    if (tipo === 'ma'){ des = `${mesAnt[0]}-${f2(mesAnt[1])}-01`; has = `${mesAnt[0]}-${f2(mesAnt[1])}-${finDeMes(mesAnt[0], mesAnt[1])}`; }
+    if (has > hoyF) has = hoyF;
+    $('histDesde').value = des; $('histHasta').value = has;
+    document.querySelectorAll('#histChips .hchip').forEach(b => b.classList.toggle('on', b.dataset.r === tipo));
+    histCargar();
+  }
+  function abrirHistorial(){
+    const esSup = !$('pSup').classList.contains('hidden');
+    $('histSub').textContent = esSup ? 'Tu equipo' : implant;
+    mostrar('histCajaPersona', esSup);
+    if (esSup && sup.dia){
+      const actual = $('histPersona').value;
+      $('histPersona').innerHTML = `<option value="">${sup.dia.alcance === 'GERENTE' ? 'Todo el personal' : 'Todo mi equipo'}</option>`;
+    }
+    $('histCuerpo').innerHTML = '';
+    mostrar('modalHist', true);
+    histRango('q');
+  }
+  async function histCargar(){
+    const desde = $('histDesde').value, hasta = $('histHasta').value;
+    if (!desde || !hasta){ aviso('Elige las fechas', 'error'); return; }
+    document.querySelectorAll('#histChips .hchip').forEach(b => {
+      if (b.classList.contains('on')){ /* se conserva si las fechas no se movieron a mano */ }
+    });
+    if (!navigator.onLine){ $('histCuerpo').innerHTML = '<div class="card"><div class="vacio">📶 El historial necesita señal.</div></div>'; return; }
+    $('histCuerpo').innerHTML = '<div class="card"><div class="vacio">Cargando…</div></div>';
+    let r;
+    try{ r = await conTiempo(srv('historial', implant, token(), desde, hasta, $('histPersona').value || ''), 60000); }
+    catch(e){
+      if (esErrorSesion(e)){ pedirLogin(errMsg(e)); return; }
+      $('histCuerpo').innerHTML = `<div class="card"><div class="vacio">${esc(esErrorDeRed(e) ? '📶 Sin señal: intenta de nuevo.' : errMsg(e))}</div></div>`; return;
+    }
+    hist.r = r; hist.todosSku = false;
+    // Supervisor: llenar la lista de personas (se conserva la elegida)
+    if (r.esSup){
+      const sel = $('histPersona'), actual = sel.value;
+      sel.innerHTML = sel.options[0].outerHTML + r.equipo.map(n => `<option${n === actual ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    }
+    histPintar();
+  }
+  const COD_CLASE = c => ['A', 'R', 'D', 'F', 'L', 'FL'].includes(c) ? 'c' + c : 'cO';
+  const COD_NOMBRE = { A: 'Asistencia', R: 'Retardo', D: 'Descanso', F: 'Falta', L: 'Domingo trabajado', FL: 'Festivo trabajado',
+    I: 'Incapacidad', G: 'Permiso con goce', S: 'Permiso sin goce', V: 'Vacaciones' };
+  function histAsistencia(r){
+    const A = r.asistencia; if (!A) return '';
+    const c = A.conteo;
+    let h = `<div class="asis-res">
+      <span class="ar cA">✅ ${c.A} ${c.A === 1 ? 'asistencia' : 'asistencias'}</span>
+      <span class="ar cR">⏰ ${c.R} ${c.R === 1 ? 'retardo' : 'retardos'}</span>
+      <span class="ar cD">😴 ${c.D} ${c.D === 1 ? 'descanso' : 'descansos'}</span>
+      ${c.F ? `<span class="ar cF">❌ ${c.F} ${c.F === 1 ? 'falta' : 'faltas'}</span>` : ''}
+      ${c.L ? `<span class="ar cL">📅 ${c.L} ${c.L === 1 ? 'domingo trabajado' : 'domingos trabajados'}</span>` : ''}
+      ${c.FL ? `<span class="ar cFL">🎉 ${c.FL} festivo trabajado</span>` : ''}
+      ${c.otros ? `<span class="ar cO">📝 ${c.otros} otros (incapacidad, permiso, vacaciones)</span>` : ''}</div>`;
+    if (r.una && A.dias.length){
+      const de = cod => A.dias.filter(d => d.c === cod);
+      const lista = (arr, extra) => arr.map(d => `${diaSemana(d.fecha)} ${fechaCorta(d.fecha)}${extra ? extra(d) : ''}`).join(', ');
+      const filas = [];
+      if (de('R').length) filas.push(`<b>⏰ Retardos:</b> ${lista(de('R'), d => d.inicio ? ` (${esc(d.inicio)}${d.limite ? ', tolerancia ' + esc(d.limite) : ''})` : '')}`);
+      if (de('A').length) filas.push(`<b>✅ Asistencias:</b> ${lista(de('A'))}`);
+      if (de('D').length) filas.push(`<b>😴 Descansos:</b> ${lista(de('D'))}`);
+      if (de('F').length) filas.push(`<b>❌ Faltas:</b> ${lista(de('F'))}`);
+      if (de('L').length) filas.push(`<b>📅 Domingos trabajados:</b> ${lista(de('L'))}`);
+      if (de('FL').length) filas.push(`<b>🎉 Festivos trabajados:</b> ${lista(de('FL'))}`);
+      const otros = A.dias.filter(d => d.c && !['A', 'R', 'D', 'F', 'L', 'FL'].includes(d.c));
+      if (otros.length) filas.push(`<b>📝 Otros:</b> ${otros.map(d => `${diaSemana(d.fecha)} ${fechaCorta(d.fecha)} (${esc(COD_NOMBRE[d.c] || d.c)})`).join(', ')}`);
+      h += `<div class="asis-fechas">${filas.join('<br>')}</div>`;
+    }
+    return h;
+  }
+  function histMetrica(m){ hist.metrica = m; histPintar(); }
+  function histPintar(){
+    const r = hist.r; if (!r) return;
+    const M = hist.metrica, val = x => M === 'monto' ? x.monto : x.piezas, fmt = n => M === 'monto' ? pesosH(n) : pzH(n);
+    const rs = r.resumen;
+    const titulo = r.una ? (r.esSup ? r.quien : 'Tus registros') : 'Todo el equipo';
+    $('histSub').textContent = `${titulo} · ${fechaCorta(r.desde)} al ${fechaCorta(r.hasta)}`;
+    let h = `<div class="card"><div class="hist-cifras">
+      <div><b>${rs.dias}</b><span>${r.una ? 'Días trabajados' : 'Días con registros'}</span></div>
+      <div><b>${rs.visitas}</b><span>Visitas a tienda</span></div>
+      <div><b>${pzH(rs.piezas).replace(' pz', '')}</b><span>Piezas</span></div>
+      <div><b>${pesosH(rs.monto)}</b><span>Vendido</span></div></div>
+      ${histAsistencia(r)}
+      <div class="hist-met">Ver gráficas en:
+        <button class="hchip${M === 'piezas' ? ' on' : ''}" onclick="histMetrica('piezas')">Piezas</button>
+        <button class="hchip${M === 'monto' ? ' on' : ''}" onclick="histMetrica('monto')">Pesos $</button></div></div>`;
+
+    // Avance día por día
+    const dias = r.dias.filter(d => d.tiendas || d.piezas || d.monto || d.inicio);
+    if (dias.length){
+      const max = Math.max(1, ...dias.map(val));
+      let acum = 0;
+      h += `<div class="card"><h3 class="hist-t">📈 Avance día por día</h3>
+        <div class="hist-barras">${dias.map(d => { acum += val(d); const alto = Math.round(val(d) / max * 100);
+          return `<div class="hb" title="${esc(fechaCorta(d.fecha))}: ${esc(pzH(d.piezas))} · ${esc(pesosH(d.monto))}">
+            <span class="hv">${esc(M === 'monto' ? (d.monto >= 1000 ? '$' + (d.monto / 1000).toFixed(1) + 'k' : pesosH(d.monto)) : String(Math.round(d.piezas)))}</span>
+            <div class="hb-col"><div style="height:${Math.max(alto, val(d) ? 3 : 0)}%"></div></div>
+            <span class="hd">${diaSemana(d.fecha)}<br>${fechaCorta(d.fecha)}</span></div>`; }).join('')}</div>
+        <div class="nota">Acumulado del periodo: <b>${esc(fmt(M === 'monto' ? rs.monto : rs.piezas))}</b> · promedio por día trabajado: <b>${esc(fmt((M === 'monto' ? rs.monto : rs.piezas) / Math.max(1, rs.dias)))}</b></div></div>`;
+    }
+
+    // Ventas por producto
+    if (r.skus.length){
+      const lista = [...r.skus].sort((a, b) => val(b) - val(a));
+      const ver = hist.todosSku ? lista : lista.slice(0, 12);
+      const max = Math.max(1, ...lista.map(val));
+      h += `<div class="card"><h3 class="hist-t">🛒 Ventas por producto</h3>
+        ${ver.map(s => `<div class="hs"><div class="hs-n">${esc(s.producto || s.sku)}${s.sku && s.producto && s.producto !== s.sku ? ` <span>${esc(s.sku)}</span>` : ''}</div>
+          <div class="hs-b"><div style="width:${Math.max(2, Math.round(val(s) / max * 100))}%"></div></div>
+          <div class="hs-v"><b>${esc(pzH(s.piezas))}</b> · ${esc(pesosH(s.monto))}</div></div>`).join('')}
+        ${lista.length > 12 ? `<button class="btn sec" onclick="hist.todosSku=!hist.todosSku;histPintar()">${hist.todosSku ? 'Ver menos' : `Ver los ${lista.length} productos`}</button>` : ''}</div>`;
+    } else h += `<div class="card"><h3 class="hist-t">🛒 Ventas por producto</h3><div class="vacio">Sin ventas en este periodo.</div></div>`;
+
+    // Por persona (supervisor, todo el equipo)
+    if (!r.una && r.personas.length){
+      h += `<div class="card"><h3 class="hist-t">👥 Por persona</h3>${r.personas.map(p => `
+        <div class="hp" onclick="$('histPersona').value=${esc(JSON.stringify(p.implant))};histCargar()">
+          <b>${esc(p.implant)}</b><span>${p.dias} días · ${p.tiendas} visitas · ${esc(pzH(p.piezas))} · ${esc(pesosH(p.monto))}</span>
+          ${p.asis ? `<span style="display:block;margin-top:2px">✅ ${p.asis.A} asistencias · ⏰ ${p.asis.R} retardos · 😴 ${p.asis.D} descansos${p.asis.F ? ` · ❌ ${p.asis.F} faltas` : ''}${p.asis.L ? ` · 📅 ${p.asis.L} dom. trabajados` : ''}</span>` : ''}</div>`).join('')}
+        <div class="nota">Toca a una persona para ver su detalle.</div></div>`;
+    }
+
+    // Punteos
+    h += `<div class="card"><h3 class="hist-t">📍 Punteos</h3>
+      ${r.punteos.length ? '<div id="histMapa" class="hist-mapa"></div>' : '<div class="vacio">Sin coordenadas en este periodo.</div>'}
+      <div class="nota">${r.punteos.length} ${r.punteos.length === 1 ? 'visita con ubicación' : 'visitas con ubicación'}${rs.sinGps ? ` · ⚠️ ${rs.sinGps} sin coordenadas` : ''}. Toca un punto para ver tienda y fecha.</div></div>`;
+
+    // Tiendas
+    if (r.tiendas.length){
+      h += `<div class="card"><h3 class="hist-t">🏪 Tiendas (${r.tiendas.length})</h3>
+        <table class="hist-tab"><tr><th>Tienda</th><th>Visitas</th><th>Última</th><th>Vendido</th></tr>
+        ${r.tiendas.slice(0, 40).map(t => `<tr><td>${esc(t.tienda)}</td><td>${t.visitas}</td><td>${fechaCorta(t.ultima)}</td><td>${esc(pesosH(t.monto))}</td></tr>`).join('')}</table>
+        ${r.tiendas.length > 40 ? `<div class="nota">Se muestran las 40 más visitadas.</div>` : ''}</div>`;
+    }
+
+    // Día por día (una persona)
+    const porFecha = {}; dias.forEach(d => { porFecha[d.fecha] = d; });
+    const codDe = {}; ((r.asistencia && r.asistencia.dias) || []).forEach(a => { codDe[a.fecha] = a.c; porFecha[a.fecha] = porFecha[a.fecha] || { fecha: a.fecha, tiendas: 0, piezas: 0, monto: 0, visitas: [], inicio: '', fin: '' }; });
+    const todos = Object.keys(porFecha).sort().map(f => porFecha[f]);
+    if (r.una && todos.length){
+      h += `<div class="card"><h3 class="hist-t">🗓️ Día por día</h3>${[...todos].reverse().map(d => `
+        <details class="hdia"><summary>${codDe[d.fecha] ? `<span class="cod ${COD_CLASE(codDe[d.fecha])}" title="${esc(COD_NOMBRE[codDe[d.fecha]] || '')}">${esc(codDe[d.fecha])}</span>` : ''}<b>${diaSemana(d.fecha)} ${fechaCorta(d.fecha)}</b> · ${d.inicio ? esc(d.inicio) + (d.fin ? '–' + esc(d.fin) : '') + ' · ' + d.tiendas + ' tiendas · ' + esc(pesosH(d.monto)) : esc(COD_NOMBRE[codDe[d.fecha]] || 'Sin jornada')}</summary>
+          ${d.visitas.length ? d.visitas.map(v => `<div class="hv-r"><span>${esc(v.h)}${v.hf ? '–' + esc(v.hf) : ''}</span><span>${esc(v.t)}</span><span>${v.pz ? esc(pzH(v.pz)) + ' · ' + esc(pesosH(v.$)) : 'sin venta'}</span></div>`).join('') : '<div class="nota">Sin visitas registradas.</div>'}
+        </details>`).join('')}</div>`;
+    }
+    if (!dias.length && !r.skus.length) h = h + '';
+    $('histCuerpo').innerHTML = h;
+    const barras = document.querySelector('.hist-barras');
+    if (barras) barras.scrollLeft = barras.scrollWidth;   // abre en los días más recientes
+    if (r.punteos.length) histMapa(r.punteos);
+  }
+  async function histMapa(pts){
+    try{ await cargarLeaflet(); }catch(e){ if ($('histMapa')) $('histMapa').outerHTML = '<div class="vacio">No se pudo cargar el mapa (revisa tu señal).</div>'; return; }
+    if (!$('histMapa')) return;
+    if (hist.mapa){ try{ hist.mapa.remove(); }catch(e){} }
+    const mapa = hist.mapa = L.map('histMapa', { zoomControl: true, attributionControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+    // Color por día: más reciente = más oscuro
+    const fechas = [...new Set(pts.map(p => p.f))].sort();
+    const color = f => { const k = fechas.length > 1 ? fechas.indexOf(f) / (fechas.length - 1) : 1; return `hsl(217, 85%, ${Math.round(72 - k * 34)}%)`; };
+    pts.forEach(p => L.circleMarker([p.lat, p.lng], { radius: 7, color: '#fff', weight: 2, fillColor: color(p.f), fillOpacity: .95 })
+      .bindPopup(`<b>${esc(p.t)}</b><br>${diaSemana(p.f)} ${fechaCorta(p.f)} · ${esc(p.h)}${p.i ? '<br>' + esc(p.i) : ''}`).addTo(mapa));
+    mapa.fitBounds(pts.map(p => [p.lat, p.lng]), { padding: [20, 20], maxZoom: 16 });
   }
 
   /* ======================= BOTÓN "ATRÁS" DEL TELÉFONO (v52) =======================
@@ -2925,6 +3180,7 @@
     if (abierta('modalVentas')){ cerrarVentas(); return true; }
     if (abierta('modalAct')){ if (act.tipo) actCancelar(); else cerrarModal('modalAct'); return true; }
     if (abierta('modalSupAct')){ cerrarModal('modalSupAct'); return true; }
+    if (abierta('modalHist')){ cerrarModal('modalHist'); return true; }
     if (abierta('modalAsis')){ if (asisSel) asisCerrarEditor(); else mostrar('modalAsis', false); return true; }
     if (abierta('modalResumen')){ cerrarResumen(); return true; }
     if (abierta('pSup') && abierta('supDet')){ supElegir(''); window.scrollTo(0, 0); return true; }
